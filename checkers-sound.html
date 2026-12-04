@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Шашки</title>
+<style>
+    body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background:
+            radial-gradient(2px 2px at 12% 18%, #ffffff 50%, transparent 51%),
+            radial-gradient(1.5px 1.5px at 28% 72%, #cfe4ff 50%, transparent 51%),
+            radial-gradient(2px 2px at 44% 34%, #ffffff 50%, transparent 51%),
+            radial-gradient(1px 1px at 63% 12%, #ffe9c4 50%, transparent 51%),
+            radial-gradient(2px 2px at 78% 64%, #ffffff 50%, transparent 51%),
+            radial-gradient(1px 1px at 88% 28%, #bfe0ff 50%, transparent 51%),
+            radial-gradient(1.5px 1.5px at 52% 88%, #ffffff 50%, transparent 51%),
+            radial-gradient(1px 1px at 8% 54%, #ffd6f0 50%, transparent 51%),
+            radial-gradient(1.5px 1.5px at 94% 82%, #ffffff 50%, transparent 51%),
+            radial-gradient(circle at 18% 22%, rgba(126, 62, 205, 0.50) 0%, transparent 46%),
+            radial-gradient(circle at 82% 16%, rgba(0, 170, 220, 0.32) 0%, transparent 44%),
+            radial-gradient(circle at 72% 86%, rgba(226, 60, 150, 0.28) 0%, transparent 42%),
+            linear-gradient(160deg, #07040f 0%, #0b0a26 45%, #04030b 100%);
+        color: #d8e6ff;
+        font-family: "Segoe UI", Arial, sans-serif;
+        user-select: none;
+    }
+
+    h1 {
+        margin: 0 0 16px;
+        font-size: 26px;
+        letter-spacing: 10px;
+        text-transform: uppercase;
+        color: #bfe9ff;
+        text-shadow: 0 0 12px rgba(90, 200, 255, 0.85), 0 0 34px rgba(120, 80, 220, 0.6);
+    }
+
+    #board {
+        display: grid;
+        grid-template-columns: repeat(8, 56px);
+        grid-template-rows: repeat(8, 56px);
+        border: 6px solid #2a2f5c;
+        outline: 2px solid #7d8ae8;
+        box-shadow: 0 0 0 4px #080a1c, 0 0 30px rgba(110, 140, 255, 0.55), 0 20px 50px rgba(0, 0, 0, 0.8);
+    }
+
+    .cell {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #b7c3e8;
+    }
+
+    .cell.dark {
+        background: radial-gradient(circle at 50% 40%, #1d2456 0%, #101633 70%, #0b1026 100%);
+    }
+
+    /* Клетка, на которую можно сходить */
+    .cell.reachable {
+        background: radial-gradient(circle at 50% 40%, #1f8f8a 0%, #12595f 100%);
+        cursor: pointer;
+        box-shadow: inset 0 0 14px rgba(90, 240, 255, 0.6);
+    }
+
+    .cell.reachable::after,
+    .cell.take::after {
+        content: "";
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: rgba(226, 250, 255, 0.9);
+        box-shadow: 0 0 10px rgba(140, 245, 255, 0.95);
+    }
+
+    /* Клетка взятия — бить обязательно, поэтому выделено отдельно */
+    .cell.take {
+        background: radial-gradient(circle at 50% 40%, #a8266d 0%, #6d1148 100%);
+        cursor: pointer;
+        box-shadow: inset 0 0 14px rgba(255, 110, 210, 0.7);
+    }
+
+    .cell.take::after {
+        background: #ffd76b;
+        box-shadow: 0 0 12px rgba(255, 200, 90, 1);
+    }
+
+    /* Выбранная шашка */
+    .cell.selected::before {
+        content: "";
+        position: absolute;
+        inset: 3px;
+        border: 3px solid #6ff0ff;
+        border-radius: 6px;
+        box-shadow: 0 0 12px rgba(110, 240, 255, 0.8), inset 0 0 12px rgba(110, 240, 255, 0.45);
+        pointer-events: none;
+    }
+
+    .piece {
+        position: relative;
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        box-sizing: border-box;
+        pointer-events: none;
+    }
+
+    /* Шашки текущего хода подсвечены — так видно, кем можно ходить */
+    .piece.turn {
+        box-shadow: 0 0 0 3px rgba(111, 240, 255, 0.6), 0 0 18px rgba(111, 240, 255, 0.75), 0 3px 8px rgba(0, 0, 0, 0.6);
+    }
+
+    /* Дамка — кольцо орбиты вокруг шашки */
+    .piece.dam::after {
+        content: "";
+        position: absolute;
+        inset: 7px;
+        border: 3px solid #ffd76b;
+        border-radius: 50%;
+        box-shadow: 0 0 10px rgba(255, 200, 90, 0.95), inset 0 0 8px rgba(255, 200, 90, 0.6);
+    }
+
+    /* Белые — голубые светила */
+    .piece.w {
+        background: radial-gradient(circle at 35% 30%, #ffffff 0%, #d9f2ff 45%, #6fb6e8 78%, #2f6ea8 100%);
+        border: 2px solid #0d2b4a;
+    }
+
+    /* Чёрные — тёмные планеты с фиолетовым краем */
+    .piece.b {
+        background: radial-gradient(circle at 35% 30%, #6c5aa8 0%, #33265e 45%, #150e30 78%, #07041a 100%);
+        border: 2px solid #b9a6ff;
+    }
+
+    .board-wrap {
+        position: relative;
+    }
+
+    #overlay {
+        position: absolute;
+        inset: 0;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        background: radial-gradient(circle at 50% 50%, rgba(20, 16, 48, 0.95) 0%, rgba(4, 3, 12, 0.97) 100%);
+    }
+
+    #overlay.visible {
+        display: flex;
+    }
+
+    #result {
+        font-size: 26px;
+        letter-spacing: 2px;
+        color: #80e9ff;
+        text-align: center;
+        text-shadow: 0 0 14px rgba(110, 230, 255, 0.9), 0 0 30px rgba(120, 80, 220, 0.6);
+    }
+
+    #restart {
+        padding: 10px 22px;
+        font-size: 16px;
+        background: linear-gradient(180deg, #3a4590 0%, #1a1f4a 100%);
+        color: #c0e0ff;
+        border: 1px solid #5a6bd8;
+        border-radius: 6px;
+        cursor: pointer;
+        box-shadow: 0 0 10px rgba(90, 107, 216, 0.45), inset 0 1px 0 rgba(200, 220, 255, 0.25);
+    }
+
+    #restart:hover {
+        background: linear-gradient(180deg, #4c58b8 0%, #242a60 100%);
+        box-shadow: 0 0 16px rgba(90, 107, 216, 0.7), inset 0 1px 0 rgba(200, 220, 255, 0.35);
+    }
+</style>
+</head>
+<body>
+    <h1>Шашки</h1>
+    <div class="board-wrap">
+        <div id="board"></div>
+        <div id="overlay">
+            <div id="result"></div>
+            <button id="restart">Новая игра</button>
+        </div>
+    </div>
+
+<script>
+(function () {
+    "use strict";
+
+    const SIZE = 8;
+
+    const boardEl = document.getElementById("board");
+    const overlayEl = document.getElementById("overlay");
+    const resultEl = document.getElementById("result");
+    const restartBtn = document.getElementById("restart");
+
+    // Клетки создаются один раз, дальше только перекрашиваются.
+    const cells = [];
+    for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+            const div = document.createElement("div");
+            div.className = "cell";
+            div.dataset.r = r;
+            div.dataset.c = c;
+            boardEl.appendChild(div);
+            cells.push(div);
+        }
+    }
+
+    let board;      // board[r][c] = null | { color: 'w'|'b', king: bool }
+    let turn;       // 'w' | 'b' — чей ход
+    let selected;   // { row, col } выбранной шашки
+    let moves;      // [{ row, col, capture: {row,col} | null }]
+    let over;
+
+    const DIRS = [[-1,-1],[-1,1],[1,-1],[1,1]];
+
+    function isDark(row, col) {
+        return (row + col) % 2 === 1;
+    }
+
+    function inside(r, c) {
+        return r >= 0 && r < SIZE && c >= 0 && c < SIZE;
+    }
+
+    function cellAt(row, col) {
+        return cells[row * SIZE + col];
+    }
+
+    // Все ходы шашки: простые + взятия.
+    function pieceMoves(row, col) {
+        const p = board[row][col];
+        const color = p.color;
+        const caps = [];
+        const simples = [];
+        for (const [dr, dc] of DIRS) {
+            if (p.king) {
+                // Простые ходы — по диагонали, пока пусто
+                let r = row + dr, c = col + dc;
+                while (inside(r,c) && !board[r][c]) {
+                    simples.push({ row: r, col: c });
+                    r += dr; c += dc;
+                }
+                // Взятие — первая чужая, за ней любое число пустых
+                if (inside(r,c) && board[r][c].color !== color) {
+                    const captured = { row: r, col: c };
+                    r += dr; c += dc;
+                    while (inside(r,c) && !board[r][c]) {
+                        caps.push({ row: r, col: c, capture: captured });
+                        r += dr; c += dc;
+                    }
+                }
+            } else {
+                const r = row + dr, c = col + dc;
+                if (!inside(r,c)) continue;
+                if (!board[r][c]) {
+                    simples.push({ row: r, col: c });
+                } else if (board[r][c].color !== color) {
+                    const lr = row + 2*dr, lc = col + 2*dc;
+                    if (inside(lr,lc) && !board[lr][lc]) {
+                        caps.push({ row: lr, col: lc, capture: { row: r, col: c } });
+                    }
+                }
+            }
+        }
+        return { caps, simples };
+    }
+
+    // Есть ли у цвета хоть один ход (для определения победителя).
+    function hasAnyMove(color) {
+        for (let r = 0; r < SIZE; r++) {
+            for (let c = 0; c < SIZE; c++) {
+                if (board[r][c] && board[r][c].color === color) {
+                    const m = pieceMoves(r, c);
+                    if (m.caps.length || m.simples.length) return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    function initGame() {
+        board = [];
+        for (let r = 0; r < SIZE; r++) {
+            board.push(new Array(SIZE).fill(null));
+        }
+        for (let r = 0; r < SIZE; r++) {
+            for (let c = 0; c < SIZE; c++) {
+                if (!isDark(r, c)) continue;
+                if (r < 3) board[r][c] = { color: 'b', king: false };
+                else if (r > SIZE - 4) board[r][c] = { color: 'w', king: false };
+            }
+        }
+        turn = 'w';
+        over = false;
+        overlayEl.classList.remove('visible');
+        clearSelection();
+        render();
+    }
+
+    function clearSelection() {
+        selected = null;
+        moves = [];
+    }
+
+    function endTurn() {
+        turn = turn === 'w' ? 'b' : 'w';
+        // Если следующий игрок не может ходить (нет шашек или все заблокированы) — он проиграл.
+        if (!hasAnyMove(turn)) {
+            gameOver(turn === 'w' ? 'Чёрные' : 'Белые');
+            return;
+        }
+        clearSelection();
+        render();
+    }
+
+    function gameOver(winner) {
+        over = true;
+        resultEl.textContent = winner + ' победили!';
+        overlayEl.classList.add('visible');
+    }
+
+    function applyMove(mv) {
+        if (mv.capture) playCapture();
+        else playMove();
+
+        const from = selected;
+        const piece = board[from.row][from.col];
+        board[from.row][from.col] = null;
+        if (mv.capture) board[mv.capture.row][mv.capture.col] = null;
+        // Превращение в дамку
+        if (!piece.king) {
+            if (piece.color === 'w' && mv.row === 0) piece.king = true;
+            if (piece.color === 'b' && mv.row === SIZE - 1) piece.king = true;
+        }
+        board[mv.row][mv.col] = piece;
+
+        // Цепочка взятий: если та же шашка может бить дальше — ход продолжается.
+        if (mv.capture) {
+            const more = pieceMoves(mv.row, mv.col).caps;
+            if (more.length) {
+                selected = { row: mv.row, col: mv.col };
+                moves = more;
+                render();
+                return;
+            }
+        }
+        endTurn();
+    }
+
+    function onClick(event) {
+        if (over) return;
+        const cell = event.target.closest('.cell');
+        if (!cell) return;
+        const row = Number(cell.dataset.r);
+        const col = Number(cell.dataset.c);
+
+        // Клик по доступной клетке — перемещение.
+        if (selected) {
+            const mv = moves.find(m => m.row === row && m.col === col);
+            if (mv) { applyMove(mv); return; }
+        }
+
+        // Клик по своей шашке — выбрать (или снять выбор).
+        if (board[row][col] && board[row][col].color === turn) {
+            if (selected && selected.row === row && selected.col === col) {
+                clearSelection();
+            } else {
+                selected = { row: row, col: col };
+                const m = pieceMoves(row, col);
+                moves = m.caps.length ? m.caps : m.simples;
+            }
+            render();
+            return;
+        }
+
+        // Клик мимо — сбросить выбор.
+        clearSelection();
+        render();
+    }
+
+    function render() {
+        for (let r = 0; r < SIZE; r++) {
+            for (let c = 0; c < SIZE; c++) {
+                const el = cellAt(r, c);
+                let cls = 'cell';
+                if (isDark(r, c)) cls += ' dark';
+                if (selected && moves.find(m => m.row === r && m.col === c)) {
+                    cls += moves.find(m => m.row === r && m.col === c).capture ? ' take' : ' reachable';
+                }
+                if (selected && selected.row === r && selected.col === c) cls += ' selected';
+                el.className = cls;
+                el.textContent = '';
+                if (board[r][c]) {
+                    const p = board[r][c];
+                    const piece = document.createElement('div');
+                    piece.className = 'piece ' + p.color + (p.king ? ' dam' : '') + (turn === p.color && !over ? ' turn' : '');
+                    el.appendChild(piece);
+                }
+            }
+        }
+    }
+
+    // ===== Звук: синтез через Web Audio API, без внешних файлов =====
+    let audioCtx = null;
+    let musicGain = null;
+
+    // Короткий огибающий тон заданной формы.
+    function tone(freq, dur, type, vol, slideTo, dest) {
+        const t = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t);
+        if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+        g.gain.setValueAtTime(vol, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        osc.connect(g).connect(dest || audioCtx.destination);
+        osc.start(t);
+        osc.stop(t + dur + 0.02);
+    }
+
+    // Короткий «нырок» — обычный ход.
+    function playMove() {
+        if (!audioCtx) return;
+        tone(540, 0.09, 'triangle', 0.14, 360);
+    }
+
+    // Удар с шипением — взятие.
+    function playCapture() {
+        if (!audioCtx) return;
+        tone(190, 0.2, 'sawtooth', 0.16, 55);
+        tone(920, 0.12, 'square', 0.05, 240);
+    }
+
+    // Фоновая космическая музыка: низкий дрейфующий дрон + редкие далёкие колокольчики.
+    function startAmbient() {
+        const drone = audioCtx.createGain();
+        drone.gain.value = 0.55;
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 320;
+        drone.connect(filter).connect(musicGain);
+
+        [55, 55.6, 82.4].forEach(function (f) {
+            const osc = audioCtx.createOscillator();
+            osc.type = 'sine';
+            osc.frequency.value = f;
+            osc.connect(drone);
+            osc.start();
+        });
+
+        // Медленное «дыхание» дрона.
+        const lfo = audioCtx.createOscillator();
+        const lfoGain = audioCtx.createGain();
+        lfo.frequency.value = 0.07;
+        lfoGain.gain.value = 0.3;
+        lfo.connect(lfoGain).connect(drone.gain);
+        lfo.start();
+
+        const scale = [220, 261.63, 293.66, 329.63, 392, 440, 523.25];
+        (function bellLoop() {
+            const f = scale[Math.floor(Math.random() * scale.length)];
+            const t = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.value = f;
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.exponentialRampToValueAtTime(0.4, t + 0.8);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + 4.5);
+            osc.connect(g).connect(musicGain);
+            osc.start(t);
+            osc.stop(t + 4.6);
+            setTimeout(bellLoop, 2600 + Math.random() * 3200);
+        })();
+    }
+
+    // Браузер разрешает звук только после действия пользователя.
+    function unlockAudio() {
+        if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            audioCtx = new Ctx();
+            musicGain = audioCtx.createGain();
+            musicGain.gain.value = 0.05;
+            musicGain.connect(audioCtx.destination);
+            startAmbient();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    boardEl.addEventListener('click', onClick);
+    restartBtn.addEventListener('click', initGame);
+    document.addEventListener('pointerdown', unlockAudio);
+
+    initGame();
+})();
+</script>
+</body>
+</html>
