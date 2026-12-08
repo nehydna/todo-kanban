@@ -6,7 +6,6 @@
 <title>Список дел</title>
 <style>
     :root {
-        --bg-line: #2a2f5c;
         --accent: #6ff0ff;
         --accent-soft: rgba(110, 240, 255, 0.55);
         --violet: rgba(120, 80, 220, 0.6);
@@ -14,6 +13,9 @@
         --text-dim: #7f8cbf;
         --panel: rgba(16, 18, 46, 0.72);
         --danger: #ff7ac2;
+        --todo: #6ff0ff;
+        --doing: #ffd76b;
+        --done: #7dffa8;
     }
 
     * { box-sizing: border-box; }
@@ -53,7 +55,7 @@
 
     .app {
         width: 100%;
-        max-width: 520px;
+        max-width: 980px;
         background: var(--panel);
         border: 1px solid #39406f;
         border-radius: 12px;
@@ -65,7 +67,7 @@
     .add {
         display: flex;
         gap: 10px;
-        margin-bottom: 16px;
+        margin-bottom: 18px;
     }
 
     #new-task {
@@ -112,84 +114,97 @@
         white-space: nowrap;
     }
 
-    /* ===== Фильтры ===== */
-    .filters {
+    /* ===== Доска ===== */
+    .board {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+    }
+
+    .column {
         display: flex;
-        gap: 8px;
-        margin-bottom: 14px;
+        flex-direction: column;
+        background: rgba(8, 10, 28, 0.55);
+        border: 1px solid #2c3363;
+        border-radius: 10px;
+        padding: 10px;
+        min-height: 300px;
+        transition: border-color .15s, box-shadow .15s;
     }
 
-    .filters button {
-        flex: 1;
-        padding: 7px 4px;
-        font-size: 13px;
-        color: var(--text-dim);
-        background: rgba(8, 10, 28, 0.6);
-        border-color: #343b6d;
-    }
-
-    .filters button.active {
-        color: #0a0c22;
-        background: linear-gradient(180deg, #8fe9ff 0%, #4fb9e0 100%);
+    .column.over {
         border-color: var(--accent);
-        box-shadow: 0 0 12px var(--accent-soft);
+        box-shadow: 0 0 14px var(--accent-soft), inset 0 0 18px rgba(110, 240, 255, 0.08);
     }
 
-    /* ===== Список ===== */
-    #list {
+    .col-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 2px 4px 10px;
+        border-bottom: 1px solid #232a55;
+        margin-bottom: 10px;
+    }
+
+    .col-title {
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+    }
+
+    .column[data-status="todo"] .col-title { color: var(--todo); text-shadow: 0 0 10px rgba(111, 240, 255, .5); }
+    .column[data-status="doing"] .col-title { color: var(--doing); text-shadow: 0 0 10px rgba(255, 215, 107, .5); }
+    .column[data-status="done"] .col-title { color: var(--done); text-shadow: 0 0 10px rgba(125, 255, 168, .5); }
+
+    .col-count {
+        min-width: 22px;
+        padding: 2px 7px;
+        font-size: 12px;
+        text-align: center;
+        color: var(--text-dim);
+        background: rgba(8, 10, 28, 0.85);
+        border: 1px solid #343b6d;
+        border-radius: 999px;
+    }
+
+    .col-list {
+        flex: 1;
         list-style: none;
         margin: 0;
         padding: 0;
+        min-height: 140px;
     }
 
-    .task {
+    .card {
         display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 10px 8px;
-        border-bottom: 1px solid #232a55;
+        align-items: flex-start;
+        gap: 8px;
+        margin-bottom: 8px;
+        padding: 10px;
+        background: rgba(23, 27, 66, 0.85);
+        border: 1px solid #39406f;
+        border-radius: 8px;
+        cursor: grab;
+        transition: border-color .15s, box-shadow .15s, opacity .15s;
     }
 
-    .task:last-child { border-bottom: none; }
+    .card:active { cursor: grabbing; }
+    .card:hover { border-color: #5a6bd8; box-shadow: 0 0 10px rgba(90, 107, 216, .35); }
+    .card.dragging { opacity: .4; }
+    .card.drop-target { border-color: var(--accent); box-shadow: 0 0 12px var(--accent-soft); }
 
-    .task:hover { background: rgba(110, 140, 255, 0.07); }
-
-    .check {
-        flex: none;
-        width: 22px;
-        height: 22px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 14px;
-        line-height: 1;
-        color: transparent;
-        background: rgba(8, 10, 28, 0.85);
-        border: 2px solid #4a5391;
-        border-radius: 50%;
-        cursor: pointer;
-        transition: box-shadow .15s, border-color .15s, color .15s;
-    }
-
-    .check:hover { border-color: var(--accent); }
-
-    .task.done .check {
-        color: #0a0c22;
-        background: linear-gradient(180deg, #8fe9ff 0%, #4fb9e0 100%);
-        border-color: var(--accent);
-        box-shadow: 0 0 10px var(--accent-soft);
-    }
-
-    .text {
+    .card .text {
         flex: 1;
         min-width: 0;
-        font-size: 15px;
+        font-size: 14px;
         line-height: 1.4;
         word-break: break-word;
         cursor: pointer;
     }
 
-    .task.done .text {
+    .column[data-status="done"] .card .text {
         color: var(--text-dim);
         text-decoration: line-through;
     }
@@ -226,6 +241,16 @@
         box-shadow: 0 0 10px rgba(255, 122, 194, 0.45);
     }
 
+    .col-empty {
+        padding: 22px 8px;
+        text-align: center;
+        font-size: 13px;
+        color: var(--text-dim);
+        border: 1px dashed #2c3363;
+        border-radius: 8px;
+        pointer-events: none;
+    }
+
     /* ===== Подвал ===== */
     .footer {
         display: flex;
@@ -257,14 +282,10 @@
         border-color: #343b6d;
     }
 
-    .empty {
-        padding: 28px 10px;
-        text-align: center;
-        font-size: 14px;
-        color: var(--text-dim);
+    @media (max-width: 760px) {
+        .board { grid-template-columns: 1fr; }
+        .column { min-height: 160px; }
     }
-
-    [hidden] { display: none !important; }
 </style>
 </head>
 <body>
@@ -276,18 +297,33 @@
             <button id="add-btn" type="submit">Добавить</button>
         </form>
 
-        <div class="filters" role="group" aria-label="Фильтр задач">
-            <button type="button" data-filter="all" class="active">Все</button>
-            <button type="button" data-filter="active">Активные</button>
-            <button type="button" data-filter="done">Завершённые</button>
+        <div class="board" id="board">
+            <section class="column" data-status="todo" aria-label="Колонка: К выполнению">
+                <div class="col-head">
+                    <span class="col-title">К выполнению</span>
+                    <span class="col-count" data-count="todo">0</span>
+                </div>
+                <ul class="col-list" data-status="todo"></ul>
+            </section>
+            <section class="column" data-status="doing" aria-label="Колонка: В работе">
+                <div class="col-head">
+                    <span class="col-title">В работе</span>
+                    <span class="col-count" data-count="doing">0</span>
+                </div>
+                <ul class="col-list" data-status="doing"></ul>
+            </section>
+            <section class="column" data-status="done" aria-label="Колонка: Готово">
+                <div class="col-head">
+                    <span class="col-title">Готово</span>
+                    <span class="col-count" data-count="done">0</span>
+                </div>
+                <ul class="col-list" data-status="done"></ul>
+            </section>
         </div>
-
-        <ul id="list"></ul>
-        <div class="empty" id="empty" hidden></div>
 
         <div class="footer">
             <span id="counter"></span>
-            <button id="clear-done" type="button">Очистить завершённые</button>
+            <button id="clear-done" type="button">Очистить «Готово»</button>
         </div>
     </main>
 
@@ -296,24 +332,25 @@
     "use strict";
 
     const STORAGE_KEY = "todo.tasks.v1";
-    const FILTER_KEY = "todo.filter.v1";
+    const STATUSES = ["todo", "doing", "done"];
+    const EMPTY_HINT = "Перетащите карточку сюда";
 
     const formEl = document.getElementById("add-form");
     const inputEl = document.getElementById("new-task");
-    const listEl = document.getElementById("list");
-    const emptyEl = document.getElementById("empty");
     const counterEl = document.getElementById("counter");
     const clearBtn = document.getElementById("clear-done");
-    const filterBtns = Array.prototype.slice.call(document.querySelectorAll("[data-filter]"));
+    const columnEls = Array.prototype.slice.call(document.querySelectorAll(".column"));
 
-    const EMPTY_TEXT = {
-        all: "Задач пока нет — добавьте первую",
-        active: "Активных задач нет",
-        done: "Завершённых задач пока нет"
-    };
+    // Список и счётчик для каждого статуса.
+    const listEls = {};
+    const countEls = {};
+    columnEls.forEach(function (col) {
+        const status = col.dataset.status;
+        listEls[status] = col.querySelector(".col-list");
+        countEls[status] = col.querySelector(".col-count");
+    });
 
     let tasks = load();
-    let filter = loadFilter();
     let editingId = null; // id задачи, открытой на редактирование
 
     // ===== Хранилище =====
@@ -326,10 +363,14 @@
             return parsed.filter(function (t) {
                 return t && typeof t.text === "string" && t.text.length;
             }).map(function (t) {
+                // Старый формат хранил done: true/false — переносим его в статусы.
+                let status;
+                if (STATUSES.indexOf(t.status) !== -1) status = t.status;
+                else status = t.done ? "done" : "todo";
                 return {
                     id: typeof t.id === "string" && t.id ? t.id : makeId(),
                     text: t.text,
-                    done: !!t.done
+                    status: status
                 };
             });
         } catch (e) {
@@ -345,31 +386,13 @@
         }
     }
 
-    function loadFilter() {
-        let value = null;
-        try { value = localStorage.getItem(FILTER_KEY); } catch (e) { value = null; }
-        return value === "active" || value === "done" ? value : "all";
-    }
-
-    function saveFilter() {
-        try { localStorage.setItem(FILTER_KEY, filter); } catch (e) { /* игнорируем */ }
-    }
-
     function makeId() {
         return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     }
 
     // ===== Операции =====
     function addTask(text) {
-        tasks.unshift({ id: makeId(), text: text, done: false });
-        save();
-        render();
-    }
-
-    function toggleTask(id) {
-        const task = find(id);
-        if (!task) return;
-        task.done = !task.done;
+        tasks.unshift({ id: makeId(), text: text, status: "todo" });
         save();
         render();
     }
@@ -392,7 +415,7 @@
     }
 
     function clearDone() {
-        tasks = tasks.filter(function (t) { return !t.done; });
+        tasks = tasks.filter(function (t) { return t.status !== "done"; });
         save();
         render();
     }
@@ -404,65 +427,103 @@
         return null;
     }
 
-    function visibleTasks() {
-        if (filter === "active") return tasks.filter(function (t) { return !t.done; });
-        if (filter === "done") return tasks.filter(function (t) { return t.done; });
-        return tasks;
+    // Перенос карточки: статус берётся из колонки, куда её бросили.
+    // beforeId — карточка, перед которой нужно вставить (null — в конец колонки).
+    function moveTask(id, status, beforeId) {
+        const task = find(id);
+        if (!task || id === beforeId) return;
+
+        task.status = status;
+        tasks.splice(tasks.indexOf(task), 1);
+
+        let insertAt = tasks.length;
+        if (beforeId) {
+            for (let i = 0; i < tasks.length; i++) {
+                if (tasks[i].id === beforeId) { insertAt = i; break; }
+            }
+        }
+        tasks.splice(insertAt, 0, task);
+
+        save();
+        render();
     }
 
     // ===== Отрисовка =====
     function render() {
-        const shown = visibleTasks();
+        STATUSES.forEach(function (status) {
+            const list = listEls[status];
+            const items = tasks.filter(function (t) { return t.status === status; });
 
-        listEl.textContent = "";
-        const fragment = document.createDocumentFragment();
-        shown.forEach(function (task) { fragment.appendChild(buildRow(task)); });
-        listEl.appendChild(fragment);
+            list.textContent = "";
+            countEls[status].textContent = items.length;
 
-        emptyEl.hidden = shown.length !== 0;
-        emptyEl.textContent = EMPTY_TEXT[filter];
+            if (!items.length) {
+                const hint = document.createElement("li");
+                hint.className = "col-empty";
+                hint.textContent = EMPTY_HINT;
+                list.appendChild(hint);
+                return;
+            }
 
-        const left = tasks.filter(function (t) { return !t.done; }).length;
-        const done = tasks.length - left;
-        counterEl.textContent = tasks.length
-            ? "Осталось: " + left + " · Выполнено: " + done
-            : "Задач: 0";
-
-        clearBtn.disabled = done === 0;
-
-        filterBtns.forEach(function (btn) {
-            btn.classList.toggle("active", btn.dataset.filter === filter);
+            const fragment = document.createDocumentFragment();
+            items.forEach(function (task) { fragment.appendChild(buildCard(task)); });
+            list.appendChild(fragment);
         });
 
-        const editor = listEl.querySelector(".edit-input");
+        const doneCount = tasks.filter(function (t) { return t.status === "done"; }).length;
+        counterEl.textContent = tasks.length
+            ? "Всего задач: " + tasks.length + " · Готово: " + doneCount
+            : "Задач: 0";
+        clearBtn.disabled = doneCount === 0;
+
+        const editor = document.querySelector(".edit-input");
         if (editor) {
             editor.focus();
             editor.setSelectionRange(editor.value.length, editor.value.length);
         }
     }
 
-    function buildRow(task) {
+    function clearDragState() {
+        columnEls.forEach(function (col) { col.classList.remove("over"); });
+        Array.prototype.forEach.call(document.querySelectorAll(".drop-target, .dragging"), function (el) {
+            el.classList.remove("drop-target");
+            el.classList.remove("dragging");
+        });
+    }
+
+    function buildCard(task) {
         const li = document.createElement("li");
-        li.className = "task" + (task.done ? " done" : "");
+        li.className = "card";
         li.dataset.id = task.id;
+        // Пока карточка редактируется, перетаскивание отключено, чтобы не мешать вводу.
+        li.draggable = editingId !== task.id;
 
-        const check = document.createElement("button");
-        check.type = "button";
-        check.className = "check";
-        check.textContent = "✓";
-        check.title = task.done ? "Вернуть в активные" : "Отметить выполненной";
-        check.setAttribute("aria-label", check.title);
-        check.addEventListener("click", function () { toggleTask(task.id); });
+        li.addEventListener("dragstart", function (e) {
+            e.dataTransfer.setData("text/plain", task.id);
+            e.dataTransfer.effectAllowed = "move";
+            li.classList.add("dragging");
+        });
+        li.addEventListener("dragend", clearDragState);
 
-        const del = document.createElement("button");
-        del.type = "button";
-        del.className = "del";
-        del.textContent = "✕";
-        del.title = "Удалить задачу";
-        del.setAttribute("aria-label", "Удалить задачу");
-        del.addEventListener("click", function () { removeTask(task.id); });
-
-        li.appendChild(check);
+        // Бросок на карточку — вставить перед ней в её колонке.
+        li.addEventListener("dragover", function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            e.dataTransfer.dropEffect = "move";
+            li.classList.add("drop-target");
+        });
+        li.addEventListener("dragleave", function (e) {
+            if (!e.relatedTarget || !li.contains(e.relatedTarget)) {
+                li.classList.remove("drop-target");
+            }
+        });
+        li.addEventListener("drop", function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            const id = e.dataTransfer.getData("text/plain");
+            clearDragState();
+            moveTask(id, task.status, task.id);
+        });
 
         if (editingId === task.id) {
             const input = document.createElement("input");
@@ -496,9 +557,43 @@
             li.appendChild(span);
         }
 
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "del";
+        del.textContent = "✕";
+        del.title = "Удалить задачу";
+        del.setAttribute("aria-label", "Удалить задачу");
+        del.addEventListener("click", function () { removeTask(task.id); });
         li.appendChild(del);
+
         return li;
     }
+
+    // ===== Перетаскивание в колонки =====
+    columnEls.forEach(function (col) {
+        const status = col.dataset.status;
+
+        col.addEventListener("dragover", function (e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = "move";
+            col.classList.add("over");
+        });
+
+        col.addEventListener("dragleave", function (e) {
+            // Снимаем подсветку, только когда курсор действительно покинул колонку.
+            if (!e.relatedTarget || !col.contains(e.relatedTarget)) {
+                col.classList.remove("over");
+            }
+        });
+
+        // Бросок в пустую область колонки — в конец списка.
+        col.addEventListener("drop", function (e) {
+            e.preventDefault();
+            const id = e.dataTransfer.getData("text/plain");
+            clearDragState();
+            moveTask(id, status, null);
+        });
+    });
 
     // ===== События =====
     formEl.addEventListener("submit", function (e) {
@@ -511,15 +606,6 @@
         addTask(text);
         inputEl.value = "";
         inputEl.focus();
-    });
-
-    filterBtns.forEach(function (btn) {
-        btn.addEventListener("click", function () {
-            filter = btn.dataset.filter;
-            editingId = null;
-            saveFilter();
-            render();
-        });
     });
 
     clearBtn.addEventListener("click", clearDone);
