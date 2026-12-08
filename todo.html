@@ -6,19 +6,27 @@
 <title>Список дел</title>
 <style>
     :root {
-        --accent: #6ff0ff;
-        --accent-soft: rgba(110, 240, 255, 0.55);
-        --violet: rgba(120, 80, 220, 0.6);
-        --text: #d8e6ff;
-        --text-dim: #7f8cbf;
-        --panel: rgba(16, 18, 46, 0.72);
-        --danger: #ff7ac2;
-        --todo: #6ff0ff;
-        --doing: #ffd76b;
-        --done: #7dffa8;
+        --accent: #9bb5e6;
+        --accent-soft: rgba(155, 181, 230, 0.45);
+        --text: #3d3d3d;
+        --text-dim: #8a8a8a;
+        --panel: #ffffff;
+        --danger: #e88;
+        --todo: #7ba0d4;
+        --doing: #d4a853;
+        --done: #6db87a;
+        --bg: #f4f0ea;
+        --border: #ddd8d0;
+        --col-bg: #f9f6f2;
+        --card-bg: #ffffff;
+        --card-border: #e8e3db;
+        --card-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
     }
 
     * { box-sizing: border-box; }
+
+    [hidden] { display: none !important; }
+
 
     body {
         margin: 0;
@@ -27,19 +35,12 @@
         flex-direction: column;
         align-items: center;
         padding: 48px 16px 64px;
-        background:
-            radial-gradient(2px 2px at 12% 18%, #ffffff 50%, transparent 51%),
-            radial-gradient(1.5px 1.5px at 28% 72%, #cfe4ff 50%, transparent 51%),
-            radial-gradient(2px 2px at 44% 34%, #ffffff 50%, transparent 51%),
-            radial-gradient(1px 1px at 63% 12%, #ffe9c4 50%, transparent 51%),
-            radial-gradient(2px 2px at 78% 64%, #ffffff 50%, transparent 51%),
-            radial-gradient(1px 1px at 88% 28%, #bfe0ff 50%, transparent 51%),
-            radial-gradient(1.5px 1.5px at 52% 88%, #ffffff 50%, transparent 51%),
-            radial-gradient(circle at 18% 22%, rgba(126, 62, 205, 0.50) 0%, transparent 46%),
-            radial-gradient(circle at 82% 16%, rgba(0, 170, 220, 0.32) 0%, transparent 44%),
-            radial-gradient(circle at 72% 86%, rgba(226, 60, 150, 0.28) 0%, transparent 42%),
-            linear-gradient(160deg, #07040f 0%, #0b0a26 45%, #04030b 100%);
-        background-attachment: fixed;
+        background: var(--bg);
+        background-image:
+            radial-gradient(circle at 15% 20%, rgba(200, 180, 220, 0.18) 0%, transparent 50%),
+            radial-gradient(circle at 80% 15%, rgba(180, 210, 235, 0.22) 0%, transparent 48%),
+            radial-gradient(circle at 70% 80%, rgba(230, 200, 170, 0.20) 0%, transparent 50%),
+            radial-gradient(circle at 20% 75%, rgba(170, 210, 190, 0.16) 0%, transparent 45%);
         color: var(--text);
         font-family: "Segoe UI", Arial, sans-serif;
     }
@@ -49,17 +50,16 @@
         font-size: 26px;
         letter-spacing: 10px;
         text-transform: uppercase;
-        color: #bfe9ff;
-        text-shadow: 0 0 12px rgba(90, 200, 255, 0.85), 0 0 34px var(--violet);
+        color: #5a6a94;
     }
 
     .app {
         width: 100%;
         max-width: 980px;
         background: var(--panel);
-        border: 1px solid #39406f;
+        border: 1px solid var(--border);
         border-radius: 12px;
-        box-shadow: 0 0 30px rgba(110, 140, 255, 0.35), 0 20px 50px rgba(0, 0, 0, 0.7);
+        box-shadow: 0 4px 24px rgba(0, 0, 0, 0.07), 0 1px 4px rgba(0, 0, 0, 0.04);
         padding: 20px;
     }
 
@@ -76,8 +76,8 @@
         padding: 11px 14px;
         font-size: 15px;
         color: var(--text);
-        background: rgba(8, 10, 28, 0.85);
-        border: 1px solid #454d86;
+        background: #faf8f5;
+        border: 1px solid var(--border);
         border-radius: 8px;
         outline: none;
     }
@@ -86,21 +86,20 @@
 
     #new-task:focus {
         border-color: var(--accent);
-        box-shadow: 0 0 12px var(--accent-soft);
+        box-shadow: 0 0 0 3px rgba(155, 181, 230, 0.2);
     }
 
     button {
         font: inherit;
-        color: #c0e0ff;
-        background: linear-gradient(180deg, #3a4590 0%, #1a1f4a 100%);
-        border: 1px solid #5a6bd8;
+        color: #ffffff;
+        background: linear-gradient(180deg, #b0c4e8 0%, #9bb5e6 100%);
+        border: 1px solid #8fa5d4;
         border-radius: 8px;
         cursor: pointer;
     }
 
     button:hover {
-        background: linear-gradient(180deg, #4c58b8 0%, #242a60 100%);
-        box-shadow: 0 0 14px rgba(90, 107, 216, 0.7);
+        background: linear-gradient(180deg, #c0d0f0 0%, #a8c0ee 100%);
     }
 
     button:focus-visible {
@@ -124,8 +123,8 @@
     .column {
         display: flex;
         flex-direction: column;
-        background: rgba(8, 10, 28, 0.55);
-        border: 1px solid #2c3363;
+        background: var(--col-bg);
+        border: 1px solid var(--border);
         border-radius: 10px;
         padding: 10px;
         min-height: 300px;
@@ -134,7 +133,7 @@
 
     .column.over {
         border-color: var(--accent);
-        box-shadow: 0 0 14px var(--accent-soft), inset 0 0 18px rgba(110, 240, 255, 0.08);
+        box-shadow: 0 0 12px rgba(155, 181, 230, 0.25);
     }
 
     .col-head {
@@ -143,7 +142,7 @@
         justify-content: space-between;
         gap: 8px;
         padding: 2px 4px 10px;
-        border-bottom: 1px solid #232a55;
+        border-bottom: 1px solid var(--border);
         margin-bottom: 10px;
     }
 
@@ -154,9 +153,9 @@
         text-transform: uppercase;
     }
 
-    .column[data-status="todo"] .col-title { color: var(--todo); text-shadow: 0 0 10px rgba(111, 240, 255, .5); }
-    .column[data-status="doing"] .col-title { color: var(--doing); text-shadow: 0 0 10px rgba(255, 215, 107, .5); }
-    .column[data-status="done"] .col-title { color: var(--done); text-shadow: 0 0 10px rgba(125, 255, 168, .5); }
+    .column[data-status="todo"] .col-title { color: var(--todo); }
+    .column[data-status="doing"] .col-title { color: var(--doing); }
+    .column[data-status="done"] .col-title { color: var(--done); }
 
     .col-count {
         min-width: 22px;
@@ -164,8 +163,8 @@
         font-size: 12px;
         text-align: center;
         color: var(--text-dim);
-        background: rgba(8, 10, 28, 0.85);
-        border: 1px solid #343b6d;
+        background: #efebe5;
+        border: 1px solid var(--border);
         border-radius: 999px;
     }
 
@@ -183,42 +182,83 @@
         gap: 8px;
         margin-bottom: 8px;
         padding: 10px;
-        background: rgba(23, 27, 66, 0.85);
-        border: 1px solid #39406f;
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
         border-radius: 8px;
         cursor: grab;
         transition: border-color .15s, box-shadow .15s, opacity .15s;
     }
 
     .card:active { cursor: grabbing; }
-    .card:hover { border-color: #5a6bd8; box-shadow: 0 0 10px rgba(90, 107, 216, .35); }
+    .card:hover { border-color: #c0c9d8; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08); }
     .card.dragging { opacity: .4; }
-    .card.drop-target { border-color: var(--accent); box-shadow: 0 0 12px var(--accent-soft); }
+    .card.drop-target { border-color: var(--accent); box-shadow: 0 0 10px rgba(155, 181, 230, 0.3); }
+
+    /* Важная карточка — пастельный розовый фон и акцентная полоса слева */
+    .card.important {
+        background: #fdf3f2;
+        border-color: #f0cfc9;
+        border-left: 4px solid #e8a79c;
+        box-shadow: 0 1px 5px rgba(232, 167, 156, 0.25);
+    }
+
+    .card.important:hover {
+        border-color: #e8a79c;
+        box-shadow: 0 2px 9px rgba(232, 167, 156, 0.35);
+    }
+
+    .star {
+        flex: none;
+        width: 24px;
+        height: 24px;
+        padding: 0;
+        font-size: 15px;
+        line-height: 1;
+        color: #cfc7bb;
+        background: transparent;
+        border-color: transparent;
+        border-radius: 50%;
+    }
+
+    .star:hover {
+        color: #e8b25c;
+        background: rgba(232, 178, 92, 0.12);
+        border-color: transparent;
+        box-shadow: none;
+    }
+
+    .card.important .star {
+        color: #e8a24c;
+    }
+
 
     .card .text {
-        flex: 1;
-        min-width: 0;
+        display: block;
         font-size: 14px;
         line-height: 1.4;
         word-break: break-word;
+    }
+
+    .card-main {
+        flex: 1;
+        min-width: 0;
         cursor: pointer;
+    }
+
+    .card .desc {
+        display: block;
+        margin-top: 3px;
+        font-size: 12px;
+        line-height: 1.35;
+        color: var(--text-dim);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     .column[data-status="done"] .card .text {
         color: var(--text-dim);
         text-decoration: line-through;
-    }
-
-    .edit-input {
-        flex: 1;
-        min-width: 0;
-        padding: 6px 10px;
-        font: inherit;
-        color: var(--text);
-        background: rgba(8, 10, 28, 0.9);
-        border: 1px solid var(--accent);
-        border-radius: 6px;
-        outline: none;
     }
 
     .del {
@@ -236,9 +276,8 @@
 
     .del:hover {
         color: var(--danger);
-        background: rgba(255, 122, 194, 0.12);
+        background: rgba(238, 136, 136, 0.1);
         border-color: var(--danger);
-        box-shadow: 0 0 10px rgba(255, 122, 194, 0.45);
     }
 
     .col-empty {
@@ -246,10 +285,317 @@
         text-align: center;
         font-size: 13px;
         color: var(--text-dim);
-        border: 1px dashed #2c3363;
+        border: 1px dashed var(--border);
         border-radius: 8px;
         pointer-events: none;
     }
+
+    /* ===== Модальное окно карточки ===== */
+    .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background: rgba(61, 61, 61, 0.35);
+        backdrop-filter: blur(2px);
+    }
+
+    .modal {
+        width: 100%;
+        max-width: 460px;
+        max-height: 90vh;
+        overflow-y: auto;
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
+        padding: 18px 20px 20px;
+    }
+
+    .modal-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 14px;
+    }
+
+    .modal-title {
+        margin: 0;
+        font-size: 17px;
+        letter-spacing: .5px;
+        color: #5a6a94;
+    }
+
+    .modal-close {
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        font-size: 15px;
+        line-height: 1;
+        color: var(--text-dim);
+        background: transparent;
+        border-color: transparent;
+        border-radius: 50%;
+        box-shadow: none;
+    }
+
+    .modal-close:hover {
+        color: var(--danger);
+        background: rgba(238, 136, 136, 0.1);
+        border-color: var(--danger);
+    }
+
+    .field {
+        margin-bottom: 12px;
+    }
+
+    .field label {
+        display: block;
+        margin-bottom: 5px;
+        font-size: 12px;
+        letter-spacing: .8px;
+        text-transform: uppercase;
+        color: var(--text-dim);
+    }
+
+    .field input[type="text"],
+    .field textarea,
+    .field select {
+        width: 100%;
+        padding: 9px 12px;
+        font: inherit;
+        font-size: 14px;
+        color: var(--text);
+        background: #faf8f5;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        outline: none;
+    }
+
+    .field textarea {
+        resize: vertical;
+        min-height: 84px;
+    }
+
+    .field input:focus,
+    .field textarea:focus,
+    .field select:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(155, 181, 230, 0.2);
+    }
+
+    .field-row {
+        display: flex;
+        gap: 12px;
+        align-items: flex-end;
+    }
+
+    .field-row .field {
+        flex: 1;
+        margin-bottom: 12px;
+    }
+
+    .check-row {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        margin-bottom: 12px;
+        font-size: 14px;
+        cursor: pointer;
+        user-select: none;
+    }
+
+    .check-row input {
+        width: 16px;
+        height: 16px;
+        accent-color: #e8a24c;
+        cursor: pointer;
+    }
+
+    .modal-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        margin-top: 6px;
+    }
+
+    .btn-ghost {
+        padding: 9px 16px;
+        font-size: 14px;
+        color: var(--text-dim);
+        background: transparent;
+        border-color: var(--border);
+        border-radius: 8px;
+        cursor: pointer;
+        box-shadow: none;
+    }
+
+    .btn-ghost:hover {
+        color: var(--text);
+        background: #faf8f5;
+        border-color: #c0c9d8;
+        box-shadow: none;
+    }
+
+    .btn-danger {
+        padding: 9px 16px;
+        font-size: 14px;
+        color: var(--danger);
+        background: transparent;
+        border-color: var(--danger);
+        border-radius: 8px;
+        cursor: pointer;
+        box-shadow: none;
+    }
+
+    .btn-danger:hover {
+        background: #fbeaea;
+        box-shadow: none;
+    }
+
+    /* ===== Корзина ===== */
+    .trash {
+        margin-top: 16px;
+        padding-top: 14px;
+        border-top: 1px solid var(--border);
+    }
+
+    #trash-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 14px;
+        font-size: 13px;
+        color: var(--text-dim);
+        background: transparent;
+        border-color: var(--border);
+    }
+
+    #trash-toggle:hover {
+        color: var(--text);
+        background: #faf8f5;
+        border-color: #c0c9d8;
+        box-shadow: none;
+    }
+
+    #trash-toggle[aria-expanded="true"] {
+        color: var(--text);
+        border-color: var(--accent);
+        background: #faf8f5;
+    }
+
+    .trash-count {
+        min-width: 20px;
+        padding: 1px 6px;
+        font-size: 12px;
+        text-align: center;
+        border-radius: 999px;
+        background: #efebe5;
+        border: 1px solid var(--border);
+    }
+
+    .trash-body {
+        margin-top: 10px;
+        padding: 10px;
+        background: #faf8f5;
+        border: 1px dashed var(--border);
+        border-radius: 10px;
+    }
+
+    .trash-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 8px;
+        font-size: 12px;
+        color: var(--text-dim);
+    }
+
+    .trash-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .trash-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 10px;
+        margin-bottom: 6px;
+        background: #ffffff;
+        border: 1px solid var(--card-border);
+        border-radius: 8px;
+    }
+
+    .trash-item:last-child { margin-bottom: 0; }
+
+    .trash-item .text {
+        flex: 1;
+        min-width: 0;
+        font-size: 14px;
+        line-height: 1.4;
+        word-break: break-word;
+        color: var(--text-dim);
+    }
+
+    .trash-item .text.important { color: #b07a6e; }
+
+    .restore,
+    .purge,
+    #empty-trash {
+        flex: none;
+        padding: 5px 12px;
+        font-size: 12px;
+        border-radius: 6px;
+        white-space: nowrap;
+    }
+
+    .restore {
+        color: #4e6b4e;
+        background: #eef6ee;
+        border-color: #cfe4cf;
+    }
+
+    .restore:hover {
+        background: #e2f0e2;
+        border-color: #a8cfae;
+        box-shadow: none;
+    }
+
+    .purge,
+    #empty-trash {
+        color: #a05a5a;
+        background: transparent;
+        border-color: #e8cccc;
+    }
+
+    .purge:hover,
+    #empty-trash:hover {
+        background: #fbeaea;
+        border-color: var(--danger);
+        box-shadow: none;
+    }
+
+    #empty-trash:disabled {
+        opacity: .4;
+        cursor: default;
+        color: var(--text-dim);
+        border-color: var(--border);
+    }
+
+    .trash-empty {
+        padding: 8px;
+        text-align: center;
+        font-size: 13px;
+        color: var(--text-dim);
+    }
+
 
     /* ===== Подвал ===== */
     .footer {
@@ -259,7 +605,7 @@
         gap: 10px;
         margin-top: 16px;
         padding-top: 14px;
-        border-top: 1px solid #232a55;
+        border-top: 1px solid var(--border);
         font-size: 13px;
         color: var(--text-dim);
     }
@@ -269,7 +615,7 @@
         font-size: 13px;
         color: var(--text-dim);
         background: transparent;
-        border-color: #343b6d;
+        border-color: var(--border);
     }
 
     #clear-done:hover { color: var(--danger); border-color: var(--danger); }
@@ -277,9 +623,8 @@
     #clear-done:disabled {
         opacity: .4;
         cursor: default;
-        box-shadow: none;
         color: var(--text-dim);
-        border-color: #343b6d;
+        border-color: var(--border);
     }
 
     @media (max-width: 760px) {
@@ -321,11 +666,69 @@
             </section>
         </div>
 
+        <div class="trash">
+            <button id="trash-toggle" type="button" aria-expanded="false" aria-controls="trash-body">
+                <span>Корзина</span>
+                <span class="trash-count" id="trash-count">0</span>
+            </button>
+            <div class="trash-body" id="trash-body" hidden>
+                <div class="trash-top">
+                    <span>Удалённые карточки можно восстановить</span>
+                    <button id="empty-trash" type="button" disabled>Очистить корзину</button>
+                </div>
+                <ul class="trash-list" id="trash-list"></ul>
+                <div class="trash-empty" id="trash-empty">Корзина пуста</div>
+            </div>
+        </div>
+
         <div class="footer">
             <span id="counter"></span>
-            <button id="clear-done" type="button">Очистить «Готово»</button>
+            <button id="clear-done" type="button" title="Перенести выполненные задачи в корзину">Очистить «Готово»</button>
         </div>
     </main>
+
+    <div class="modal-backdrop" id="modal" hidden>
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+            <div class="modal-head">
+                <h2 class="modal-title" id="modal-title">Карточка задачи</h2>
+                <button class="modal-close" id="modal-close" type="button" aria-label="Закрыть карточку">✕</button>
+            </div>
+
+            <form id="modal-form" autocomplete="off">
+                <div class="field">
+                    <label for="modal-text">Задача</label>
+                    <input id="modal-text" type="text" maxlength="300" aria-label="Текст задачи">
+                </div>
+
+                <div class="field">
+                    <label for="modal-desc">Описание</label>
+                    <textarea id="modal-desc" rows="4" maxlength="2000" placeholder="Подробности, заметки, ссылки" aria-label="Описание задачи"></textarea>
+                </div>
+
+                <div class="field-row">
+                    <div class="field">
+                        <label for="modal-status">Колонка</label>
+                        <select id="modal-status" aria-label="Колонка задачи">
+                            <option value="todo">К выполнению</option>
+                            <option value="doing">В работе</option>
+                            <option value="done">Готово</option>
+                        </select>
+                    </div>
+                    <label class="check-row" for="modal-important">
+                        <input type="checkbox" id="modal-important">
+                        <span>Важная</span>
+                    </label>
+                </div>
+
+                <div class="modal-actions">
+                    <button class="btn-danger" id="modal-delete" type="button">В корзину</button>
+                    <button class="btn-ghost" id="modal-cancel" type="button">Отмена</button>
+                    <button id="modal-save" type="submit">Сохранить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
 
 <script>
 (function () {
@@ -339,6 +742,21 @@
     const inputEl = document.getElementById("new-task");
     const counterEl = document.getElementById("counter");
     const clearBtn = document.getElementById("clear-done");
+    const trashToggle = document.getElementById("trash-toggle");
+    const trashBody = document.getElementById("trash-body");
+    const trashList = document.getElementById("trash-list");
+    const trashCount = document.getElementById("trash-count");
+    const trashEmpty = document.getElementById("trash-empty");
+    const emptyTrashBtn = document.getElementById("empty-trash");
+    const modalEl = document.getElementById("modal");
+    const modalForm = document.getElementById("modal-form");
+    const modalText = document.getElementById("modal-text");
+    const modalDesc = document.getElementById("modal-desc");
+    const modalStatus = document.getElementById("modal-status");
+    const modalImportant = document.getElementById("modal-important");
+    const modalCloseBtn = document.getElementById("modal-close");
+    const modalCancelBtn = document.getElementById("modal-cancel");
+    const modalDeleteBtn = document.getElementById("modal-delete");
     const columnEls = Array.prototype.slice.call(document.querySelectorAll(".column"));
 
     // Список и счётчик для каждого статуса.
@@ -351,7 +769,8 @@
     });
 
     let tasks = load();
-    let editingId = null; // id задачи, открытой на редактирование
+    let modalId = null;       // id задачи, открытой в модальном окне
+    let lastFocused = null;   // элемент, на который вернуть фокус после закрытия
 
     // ===== Хранилище =====
     function load() {
@@ -370,7 +789,10 @@
                 return {
                     id: typeof t.id === "string" && t.id ? t.id : makeId(),
                     text: t.text,
-                    status: status
+                    description: typeof t.description === "string" ? t.description : "",
+                    status: status,
+                    important: !!t.important,
+                    deleted: !!t.deleted
                 };
             });
         } catch (e) {
@@ -392,30 +814,62 @@
 
     // ===== Операции =====
     function addTask(text) {
-        tasks.unshift({ id: makeId(), text: text, status: "todo" });
+        tasks.unshift({
+            id: makeId(),
+            text: text,
+            description: "",
+            status: "todo",
+            important: false,
+            deleted: false
+        });
         save();
         render();
     }
 
-    function removeTask(id) {
-        tasks = tasks.filter(function (t) { return t.id !== id; });
-        if (editingId === id) editingId = null;
-        save();
-        render();
-    }
-
-    function saveEdit(id, text) {
+    function toggleImportant(id) {
         const task = find(id);
-        editingId = null;
-        if (task) {
-            if (text) task.text = text;
-            save();
-        }
+        if (!task) return;
+        task.important = !task.important;
+        save();
         render();
     }
 
+    // Удаление — это перенос в корзину: задача скрыта с доски, но хранится в localStorage.
+    function removeTask(id) {
+        const task = find(id);
+        if (!task) return;
+        task.deleted = true;
+        save();
+        render();
+    }
+
+    function restoreTask(id) {
+        const task = find(id);
+        if (!task) return;
+        task.deleted = false;
+        save();
+        render();
+    }
+
+    // Полное удаление убирает запись из массива и из хранилища.
+    function deleteForever(id) {
+        tasks = tasks.filter(function (t) { return t.id !== id; });
+        save();
+        render();
+    }
+
+    function emptyTrash() {
+        tasks = tasks.filter(function (t) { return !t.deleted; });
+        save();
+        render();
+    }
+
+
+    // «Очистить Готово» тоже отправляет задачи в корзину — их можно вернуть.
     function clearDone() {
-        tasks = tasks.filter(function (t) { return t.status !== "done"; });
+        tasks.forEach(function (t) {
+            if (t.status === "done") t.deleted = true;
+        });
         save();
         render();
     }
@@ -425,6 +879,15 @@
             if (tasks[i].id === id) return tasks[i];
         }
         return null;
+    }
+
+    // Живые задачи — те, что не в корзине.
+    function activeTasks() {
+        return tasks.filter(function (t) { return !t.deleted; });
+    }
+
+    function trashedTasks() {
+        return tasks.filter(function (t) { return t.deleted; });
     }
 
     // Перенос карточки: статус берётся из колонки, куда её бросили.
@@ -452,7 +915,9 @@
     function render() {
         STATUSES.forEach(function (status) {
             const list = listEls[status];
-            const items = tasks.filter(function (t) { return t.status === status; });
+            const items = tasks.filter(function (t) {
+                return !t.deleted && t.status === status;
+            });
 
             list.textContent = "";
             countEls[status].textContent = items.length;
@@ -470,17 +935,59 @@
             list.appendChild(fragment);
         });
 
-        const doneCount = tasks.filter(function (t) { return t.status === "done"; }).length;
-        counterEl.textContent = tasks.length
-            ? "Всего задач: " + tasks.length + " · Готово: " + doneCount
+        const live = activeTasks();
+        const doneCount = live.filter(function (t) { return t.status === "done"; }).length;
+        counterEl.textContent = live.length
+            ? "Всего задач: " + live.length + " · Готово: " + doneCount
             : "Задач: 0";
         clearBtn.disabled = doneCount === 0;
 
-        const editor = document.querySelector(".edit-input");
-        if (editor) {
-            editor.focus();
-            editor.setSelectionRange(editor.value.length, editor.value.length);
-        }
+        renderTrash();
+    }
+
+    function renderTrash() {
+        const trashed = trashedTasks();
+
+        trashCount.textContent = trashed.length;
+        emptyTrashBtn.disabled = trashed.length === 0;
+        trashEmpty.hidden = trashed.length !== 0;
+
+        trashList.textContent = "";
+        const fragment = document.createDocumentFragment();
+        trashed.forEach(function (task) { fragment.appendChild(buildTrashItem(task)); });
+        trashList.appendChild(fragment);
+    }
+
+    function buildTrashItem(task) {
+        const li = document.createElement("li");
+        li.className = "trash-item";
+        li.dataset.id = task.id;
+
+        const span = document.createElement("span");
+        span.className = "text" + (task.important ? " important" : "");
+        span.textContent = task.text;
+        if (task.important) span.title = "Важная задача";
+        li.appendChild(span);
+
+        const restore = document.createElement("button");
+        restore.type = "button";
+        restore.className = "restore";
+        restore.textContent = "Восстановить";
+        restore.title = "Вернуть карточку на доску";
+        restore.setAttribute("aria-label", "Восстановить задачу");
+        restore.addEventListener("click", function () { restoreTask(task.id); });
+        li.appendChild(restore);
+
+        const purge = document.createElement("button");
+        purge.type = "button";
+        purge.className = "purge";
+        purge.textContent = "Удалить";
+        purge.title = "Удалить окончательно";
+        purge.setAttribute("aria-label", "Удалить задачу окончательно");
+        purge.addEventListener("click", function () { deleteForever(task.id); });
+        li.appendChild(purge);
+
+        return li;
     }
 
     function clearDragState() {
@@ -493,10 +1000,9 @@
 
     function buildCard(task) {
         const li = document.createElement("li");
-        li.className = "card";
+        li.className = "card" + (task.important ? " important" : "");
         li.dataset.id = task.id;
-        // Пока карточка редактируется, перетаскивание отключено, чтобы не мешать вводу.
-        li.draggable = editingId !== task.id;
+        li.draggable = true;
 
         li.addEventListener("dragstart", function (e) {
             e.dataTransfer.setData("text/plain", task.id);
@@ -525,48 +1031,95 @@
             moveTask(id, task.status, task.id);
         });
 
-        if (editingId === task.id) {
-            const input = document.createElement("input");
-            input.type = "text";
-            input.className = "edit-input";
-            input.value = task.text;
-            input.maxLength = 300;
-            input.setAttribute("aria-label", "Текст задачи");
-            // Enter — сохранить, Esc — отменить без изменений.
-            input.addEventListener("keydown", function (e) {
-                if (e.key === "Enter") {
-                    e.preventDefault();
-                    saveEdit(task.id, input.value.trim());
-                } else if (e.key === "Escape") {
-                    e.preventDefault();
-                    editingId = null;
-                    render();
-                }
-            });
-            input.addEventListener("blur", function () { saveEdit(task.id, input.value.trim()); });
-            li.appendChild(input);
-        } else {
-            const span = document.createElement("span");
-            span.className = "text";
-            span.textContent = task.text; // textContent защищает от вставки разметки
-            span.title = "Двойной клик — редактировать";
-            span.addEventListener("dblclick", function () {
-                editingId = task.id;
-                render();
-            });
-            li.appendChild(span);
+        // Клик по содержимому карточки открывает её в модальном окне.
+        const main = document.createElement("div");
+        main.className = "card-main";
+        main.title = "Открыть карточку";
+        main.addEventListener("click", function () { openModal(task.id); });
+
+        const span = document.createElement("span");
+        span.className = "text";
+        span.textContent = task.text; // textContent защищает от вставки разметки
+        main.appendChild(span);
+
+        if (task.description) {
+            const desc = document.createElement("span");
+            desc.className = "desc";
+            desc.textContent = task.description;
+            main.appendChild(desc);
         }
+
+        li.appendChild(main);
+
+        const star = document.createElement("button");
+        star.type = "button";
+        star.className = "star";
+        star.textContent = task.important ? "★" : "☆";
+        star.title = task.important ? "Снять важность" : "Отметить как важную";
+        star.setAttribute("aria-label", star.title);
+        star.setAttribute("aria-pressed", task.important ? "true" : "false");
+        star.addEventListener("click", function () { toggleImportant(task.id); });
+        li.insertBefore(star, li.firstChild);
 
         const del = document.createElement("button");
         del.type = "button";
         del.className = "del";
         del.textContent = "✕";
-        del.title = "Удалить задачу";
-        del.setAttribute("aria-label", "Удалить задачу");
+        del.title = "Удалить в корзину";
+        del.setAttribute("aria-label", "Удалить задачу в корзину");
         del.addEventListener("click", function () { removeTask(task.id); });
         li.appendChild(del);
 
         return li;
+    }
+
+    // ===== Модальное окно карточки =====
+    function openModal(id) {
+        const task = find(id);
+        if (!task || task.deleted) return;
+
+        modalId = id;
+        lastFocused = document.activeElement;
+
+        modalText.value = task.text;
+        modalDesc.value = task.description;
+        modalStatus.value = task.status;
+        modalImportant.checked = task.important;
+
+        modalEl.hidden = false;
+        modalText.focus();
+        modalText.setSelectionRange(modalText.value.length, modalText.value.length);
+    }
+
+    function closeModal() {
+        if (modalEl.hidden) return;
+        modalEl.hidden = true;
+        modalId = null;
+        if (lastFocused && lastFocused.focus) lastFocused.focus();
+        lastFocused = null;
+    }
+
+    function saveModal() {
+        const task = find(modalId);
+        if (!task) {
+            closeModal();
+            return;
+        }
+
+        const text = modalText.value.trim();
+        if (!text) {
+            modalText.focus();
+            return;
+        }
+
+        task.text = text;
+        task.description = modalDesc.value.trim();
+        task.status = modalStatus.value;
+        task.important = modalImportant.checked;
+
+        save();
+        closeModal();
+        render();
     }
 
     // ===== Перетаскивание в колонки =====
@@ -609,6 +1162,38 @@
     });
 
     clearBtn.addEventListener("click", clearDone);
+    emptyTrashBtn.addEventListener("click", emptyTrash);
+
+    // Панель корзины раскрывается и сворачивается по клику.
+    trashToggle.addEventListener("click", function () {
+        const willOpen = trashBody.hidden;
+        trashBody.hidden = !willOpen;
+        trashToggle.setAttribute("aria-expanded", willOpen ? "true" : "false");
+    });
+
+    // ===== События модального окна =====
+    modalForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        saveModal();
+    });
+
+    modalCloseBtn.addEventListener("click", closeModal);
+    modalCancelBtn.addEventListener("click", closeModal);
+
+    modalDeleteBtn.addEventListener("click", function () {
+        const id = modalId;
+        closeModal();
+        if (id) removeTask(id);
+    });
+
+    // Клик по подложке закрывает окно, клик внутри окна — нет.
+    modalEl.addEventListener("mousedown", function (e) {
+        if (e.target === modalEl) closeModal();
+    });
+
+    document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && !modalEl.hidden) closeModal();
+    });
 
     render();
 })();
