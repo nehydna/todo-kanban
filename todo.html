@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Список дел</title>
+<style>
+    :root {
+        --bg-line: #2a2f5c;
+        --accent: #6ff0ff;
+        --accent-soft: rgba(110, 240, 255, 0.55);
+        --violet: rgba(120, 80, 220, 0.6);
+        --text: #d8e6ff;
+        --text-dim: #7f8cbf;
+        --panel: rgba(16, 18, 46, 0.72);
+        --danger: #ff7ac2;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 48px 16px 64px;
+        background:
+            radial-gradient(2px 2px at 12% 18%, #ffffff 50%, transparent 51%),
+            radial-gradient(1.5px 1.5px at 28% 72%, #cfe4ff 50%, transparent 51%),
+            radial-gradient(2px 2px at 44% 34%, #ffffff 50%, transparent 51%),
+            radial-gradient(1px 1px at 63% 12%, #ffe9c4 50%, transparent 51%),
+            radial-gradient(2px 2px at 78% 64%, #ffffff 50%, transparent 51%),
+            radial-gradient(1px 1px at 88% 28%, #bfe0ff 50%, transparent 51%),
+            radial-gradient(1.5px 1.5px at 52% 88%, #ffffff 50%, transparent 51%),
+            radial-gradient(circle at 18% 22%, rgba(126, 62, 205, 0.50) 0%, transparent 46%),
+            radial-gradient(circle at 82% 16%, rgba(0, 170, 220, 0.32) 0%, transparent 44%),
+            radial-gradient(circle at 72% 86%, rgba(226, 60, 150, 0.28) 0%, transparent 42%),
+            linear-gradient(160deg, #07040f 0%, #0b0a26 45%, #04030b 100%);
+        background-attachment: fixed;
+        color: var(--text);
+        font-family: "Segoe UI", Arial, sans-serif;
+    }
+
+    h1 {
+        margin: 0 0 24px;
+        font-size: 26px;
+        letter-spacing: 10px;
+        text-transform: uppercase;
+        color: #bfe9ff;
+        text-shadow: 0 0 12px rgba(90, 200, 255, 0.85), 0 0 34px var(--violet);
+    }
+
+    .app {
+        width: 100%;
+        max-width: 520px;
+        background: var(--panel);
+        border: 1px solid #39406f;
+        border-radius: 12px;
+        box-shadow: 0 0 30px rgba(110, 140, 255, 0.35), 0 20px 50px rgba(0, 0, 0, 0.7);
+        padding: 20px;
+    }
+
+    /* ===== Форма добавления ===== */
+    .add {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 16px;
+    }
+
+    #new-task {
+        flex: 1;
+        min-width: 0;
+        padding: 11px 14px;
+        font-size: 15px;
+        color: var(--text);
+        background: rgba(8, 10, 28, 0.85);
+        border: 1px solid #454d86;
+        border-radius: 8px;
+        outline: none;
+    }
+
+    #new-task::placeholder { color: var(--text-dim); }
+
+    #new-task:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 12px var(--accent-soft);
+    }
+
+    button {
+        font: inherit;
+        color: #c0e0ff;
+        background: linear-gradient(180deg, #3a4590 0%, #1a1f4a 100%);
+        border: 1px solid #5a6bd8;
+        border-radius: 8px;
+        cursor: pointer;
+    }
+
+    button:hover {
+        background: linear-gradient(180deg, #4c58b8 0%, #242a60 100%);
+        box-shadow: 0 0 14px rgba(90, 107, 216, 0.7);
+    }
+
+    button:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+    }
+
+    #add-btn {
+        padding: 0 18px;
+        font-size: 15px;
+        white-space: nowrap;
+    }
+
+    /* ===== Фильтры ===== */
+    .filters {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 14px;
+    }
+
+    .filters button {
+        flex: 1;
+        padding: 7px 4px;
+        font-size: 13px;
+        color: var(--text-dim);
+        background: rgba(8, 10, 28, 0.6);
+        border-color: #343b6d;
+    }
+
+    .filters button.active {
+        color: #0a0c22;
+        background: linear-gradient(180deg, #8fe9ff 0%, #4fb9e0 100%);
+        border-color: var(--accent);
+        box-shadow: 0 0 12px var(--accent-soft);
+    }
+
+    /* ===== Список ===== */
+    #list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .task {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 8px;
+        border-bottom: 1px solid #232a55;
+    }
+
+    .task:last-child { border-bottom: none; }
+
+    .task:hover { background: rgba(110, 140, 255, 0.07); }
+
+    .check {
+        flex: none;
+        width: 22px;
+        height: 22px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        line-height: 1;
+        color: transparent;
+        background: rgba(8, 10, 28, 0.85);
+        border: 2px solid #4a5391;
+        border-radius: 50%;
+        cursor: pointer;
+        transition: box-shadow .15s, border-color .15s, color .15s;
+    }
+
+    .check:hover { border-color: var(--accent); }
+
+    .task.done .check {
+        color: #0a0c22;
+        background: linear-gradient(180deg, #8fe9ff 0%, #4fb9e0 100%);
+        border-color: var(--accent);
+        box-shadow: 0 0 10px var(--accent-soft);
+    }
+
+    .text {
+        flex: 1;
+        min-width: 0;
+        font-size: 15px;
+        line-height: 1.4;
+        word-break: break-word;
+        cursor: pointer;
+    }
+
+    .task.done .text {
+        color: var(--text-dim);
+        text-decoration: line-through;
+    }
+
+    .edit-input {
+        flex: 1;
+        min-width: 0;
+        padding: 6px 10px;
+        font: inherit;
+        color: var(--text);
+        background: rgba(8, 10, 28, 0.9);
+        border: 1px solid var(--accent);
+        border-radius: 6px;
+        outline: none;
+    }
+
+    .del {
+        flex: none;
+        width: 26px;
+        height: 26px;
+        padding: 0;
+        font-size: 15px;
+        line-height: 1;
+        color: var(--text-dim);
+        background: transparent;
+        border-color: transparent;
+        border-radius: 50%;
+    }
+
+    .del:hover {
+        color: var(--danger);
+        background: rgba(255, 122, 194, 0.12);
+        border-color: var(--danger);
+        box-shadow: 0 0 10px rgba(255, 122, 194, 0.45);
+    }
+
+    /* ===== Подвал ===== */
+    .footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-top: 16px;
+        padding-top: 14px;
+        border-top: 1px solid #232a55;
+        font-size: 13px;
+        color: var(--text-dim);
+    }
+
+    #clear-done {
+        padding: 5px 12px;
+        font-size: 13px;
+        color: var(--text-dim);
+        background: transparent;
+        border-color: #343b6d;
+    }
+
+    #clear-done:hover { color: var(--danger); border-color: var(--danger); }
+
+    #clear-done:disabled {
+        opacity: .4;
+        cursor: default;
+        box-shadow: none;
+        color: var(--text-dim);
+        border-color: #343b6d;
+    }
+
+    .empty {
+        padding: 28px 10px;
+        text-align: center;
+        font-size: 14px;
+        color: var(--text-dim);
+    }
+
+    [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+    <h1>Список дел</h1>
+
+    <main class="app">
+        <form class="add" id="add-form" autocomplete="off">
+            <input id="new-task" type="text" placeholder="Что нужно сделать?" maxlength="300" aria-label="Новая задача">
+            <button id="add-btn" type="submit">Добавить</button>
+        </form>
+
+        <div class="filters" role="group" aria-label="Фильтр задач">
+            <button type="button" data-filter="all" class="active">Все</button>
+            <button type="button" data-filter="active">Активные</button>
+            <button type="button" data-filter="done">Завершённые</button>
+        </div>
+
+        <ul id="list"></ul>
+        <div class="empty" id="empty" hidden></div>
+
+        <div class="footer">
+            <span id="counter"></span>
+            <button id="clear-done" type="button">Очистить завершённые</button>
+        </div>
+    </main>
+
+<script>
+(function () {
+    "use strict";
+
+    const STORAGE_KEY = "todo.tasks.v1";
+    const FILTER_KEY = "todo.filter.v1";
+
+    const formEl = document.getElementById("add-form");
+    const inputEl = document.getElementById("new-task");
+    const listEl = document.getElementById("list");
+    const emptyEl = document.getElementById("empty");
+    const counterEl = document.getElementById("counter");
+    const clearBtn = document.getElementById("clear-done");
+    const filterBtns = Array.prototype.slice.call(document.querySelectorAll("[data-filter]"));
+
+    const EMPTY_TEXT = {
+        all: "Задач пока нет — добавьте первую",
+        active: "Активных задач нет",
+        done: "Завершённых задач пока нет"
+    };
+
+    let tasks = load();
+    let filter = loadFilter();
+    let editingId = null; // id задачи, открытой на редактирование
+
+    // ===== Хранилище =====
+    function load() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            const parsed = raw ? JSON.parse(raw) : [];
+            if (!Array.isArray(parsed)) return [];
+            // Пропускаем записи неправильной формы, чтобы испорченные данные не ломали приложение.
+            return parsed.filter(function (t) {
+                return t && typeof t.text === "string" && t.text.length;
+            }).map(function (t) {
+                return {
+                    id: typeof t.id === "string" && t.id ? t.id : makeId(),
+                    text: t.text,
+                    done: !!t.done
+                };
+            });
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function save() {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+        } catch (e) {
+            /* localStorage недоступен (приватный режим) — работаем в памяти */
+        }
+    }
+
+    function loadFilter() {
+        let value = null;
+        try { value = localStorage.getItem(FILTER_KEY); } catch (e) { value = null; }
+        return value === "active" || value === "done" ? value : "all";
+    }
+
+    function saveFilter() {
+        try { localStorage.setItem(FILTER_KEY, filter); } catch (e) { /* игнорируем */ }
+    }
+
+    function makeId() {
+        return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    }
+
+    // ===== Операции =====
+    function addTask(text) {
+        tasks.unshift({ id: makeId(), text: text, done: false });
+        save();
+        render();
+    }
+
+    function toggleTask(id) {
+        const task = find(id);
+        if (!task) return;
+        task.done = !task.done;
+        save();
+        render();
+    }
+
+    function removeTask(id) {
+        tasks = tasks.filter(function (t) { return t.id !== id; });
+        if (editingId === id) editingId = null;
+        save();
+        render();
+    }
+
+    function saveEdit(id, text) {
+        const task = find(id);
+        editingId = null;
+        if (task) {
+            if (text) task.text = text;
+            save();
+        }
+        render();
+    }
+
+    function clearDone() {
+        tasks = tasks.filter(function (t) { return !t.done; });
+        save();
+        render();
+    }
+
+    function find(id) {
+        for (let i = 0; i < tasks.length; i++) {
+            if (tasks[i].id === id) return tasks[i];
+        }
+        return null;
+    }
+
+    function visibleTasks() {
+        if (filter === "active") return tasks.filter(function (t) { return !t.done; });
+        if (filter === "done") return tasks.filter(function (t) { return t.done; });
+        return tasks;
+    }
+
+    // ===== Отрисовка =====
+    function render() {
+        const shown = visibleTasks();
+
+        listEl.textContent = "";
+        const fragment = document.createDocumentFragment();
+        shown.forEach(function (task) { fragment.appendChild(buildRow(task)); });
+        listEl.appendChild(fragment);
+
+        emptyEl.hidden = shown.length !== 0;
+        emptyEl.textContent = EMPTY_TEXT[filter];
+
+        const left = tasks.filter(function (t) { return !t.done; }).length;
+        const done = tasks.length - left;
+        counterEl.textContent = tasks.length
+            ? "Осталось: " + left + " · Выполнено: " + done
+            : "Задач: 0";
+
+        clearBtn.disabled = done === 0;
+
+        filterBtns.forEach(function (btn) {
+            btn.classList.toggle("active", btn.dataset.filter === filter);
+        });
+
+        const editor = listEl.querySelector(".edit-input");
+        if (editor) {
+            editor.focus();
+            editor.setSelectionRange(editor.value.length, editor.value.length);
+        }
+    }
+
+    function buildRow(task) {
+        const li = document.createElement("li");
+        li.className = "task" + (task.done ? " done" : "");
+        li.dataset.id = task.id;
+
+        const check = document.createElement("button");
+        check.type = "button";
+        check.className = "check";
+        check.textContent = "✓";
+        check.title = task.done ? "Вернуть в активные" : "Отметить выполненной";
+        check.setAttribute("aria-label", check.title);
+        check.addEventListener("click", function () { toggleTask(task.id); });
+
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "del";
+        del.textContent = "✕";
+        del.title = "Удалить задачу";
+        del.setAttribute("aria-label", "Удалить задачу");
+        del.addEventListener("click", function () { removeTask(task.id); });
+
+        li.appendChild(check);
+
+        if (editingId === task.id) {
+            const input = document.createElement("input");
+            input.type = "text";
+            input.className = "edit-input";
+            input.value = task.text;
+            input.maxLength = 300;
+            input.setAttribute("aria-label", "Текст задачи");
+            // Enter — сохранить, Esc — отменить без изменений.
+            input.addEventListener("keydown", function (e) {
+                if (e.key === "Enter") {
+                    e.preventDefault();
+                    saveEdit(task.id, input.value.trim());
+                } else if (e.key === "Escape") {
+                    e.preventDefault();
+                    editingId = null;
+                    render();
+                }
+            });
+            input.addEventListener("blur", function () { saveEdit(task.id, input.value.trim()); });
+            li.appendChild(input);
+        } else {
+            const span = document.createElement("span");
+            span.className = "text";
+            span.textContent = task.text; // textContent защищает от вставки разметки
+            span.title = "Двойной клик — редактировать";
+            span.addEventListener("dblclick", function () {
+                editingId = task.id;
+                render();
+            });
+            li.appendChild(span);
+        }
+
+        li.appendChild(del);
+        return li;
+    }
+
+    // ===== События =====
+    formEl.addEventListener("submit", function (e) {
+        e.preventDefault();
+        const text = inputEl.value.trim();
+        if (!text) {
+            inputEl.focus();
+            return;
+        }
+        addTask(text);
+        inputEl.value = "";
+        inputEl.focus();
+    });
+
+    filterBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+            filter = btn.dataset.filter;
+            editingId = null;
+            saveFilter();
+            render();
+        });
+    });
+
+    clearBtn.addEventListener("click", clearDone);
+
+    render();
+})();
+</script>
+</body>
+</html>
