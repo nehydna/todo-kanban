@@ -207,6 +207,62 @@
         box-shadow: 0 2px 9px rgba(232, 167, 156, 0.35);
     }
 
+    /* ===== Дедлайн и теги ===== */
+    .card-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 8px;
+        margin-top: 5px;
+        align-items: center;
+    }
+
+    .card-deadline {
+        font-size: 11px;
+        color: var(--text-dim);
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+    }
+
+    .card-deadline.overdue {
+        color: #d45a5a;
+        font-weight: 600;
+    }
+
+    .card-deadline.soon {
+        color: #c49a3a;
+        font-weight: 600;
+    }
+
+    .card-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+    }
+
+    .tag {
+        display: inline-block;
+        padding: 1px 8px;
+        font-size: 11px;
+        line-height: 18px;
+        border-radius: 999px;
+        color: #fff;
+        font-weight: 500;
+        letter-spacing: .3px;
+        white-space: nowrap;
+    }
+
+    .tag-color-0  { background: #9bb5e6; }
+    .tag-color-1  { background: #7ba0d4; }
+    .tag-color-2  { background: #6db87a; }
+    .tag-color-3  { background: #d4a853; }
+    .tag-color-4  { background: #e88; }
+    .tag-color-5  { background: #b07a6e; }
+    .tag-color-6  { background: #8a8a8a; }
+    .tag-color-7  { background: #a8c0ee; }
+    .tag-color-8  { background: #c49a3a; }
+    .tag-color-9  { background: #7d9e6b; }
+
     .star {
         flex: none;
         width: 24px;
@@ -720,6 +776,17 @@
                     </label>
                 </div>
 
+                <div class="field-row">
+                    <div class="field">
+                        <label for="modal-deadline">Дедлайн</label>
+                        <input id="modal-deadline" type="date" aria-label="Дедлайн задачи">
+                    </div>
+                    <div class="field">
+                        <label for="modal-tags">Теги</label>
+                        <input id="modal-tags" type="text" placeholder="через запятую" aria-label="Теги задачи">
+                    </div>
+                </div>
+
                 <div class="modal-actions">
                     <button class="btn-danger" id="modal-delete" type="button">В корзину</button>
                     <button class="btn-ghost" id="modal-cancel" type="button">Отмена</button>
@@ -754,6 +821,8 @@
     const modalDesc = document.getElementById("modal-desc");
     const modalStatus = document.getElementById("modal-status");
     const modalImportant = document.getElementById("modal-important");
+    const modalDeadline = document.getElementById("modal-deadline");
+    const modalTags = document.getElementById("modal-tags");
     const modalCloseBtn = document.getElementById("modal-close");
     const modalCancelBtn = document.getElementById("modal-cancel");
     const modalDeleteBtn = document.getElementById("modal-delete");
@@ -792,7 +861,9 @@
                     description: typeof t.description === "string" ? t.description : "",
                     status: status,
                     important: !!t.important,
-                    deleted: !!t.deleted
+                    deleted: !!t.deleted,
+                    deadline: typeof t.deadline === "string" && t.deadline ? t.deadline : "",
+                    tags: Array.isArray(t.tags) ? t.tags.filter(function(tg){ return typeof tg === "string" && tg; }) : []
                 };
             });
         } catch (e) {
@@ -812,6 +883,36 @@
         return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     }
 
+    function parseTags(str) {
+        return str.split(",")
+            .map(function(s){ return s.trim(); })
+            .filter(function(s){ return s.length; });
+    }
+
+    function isOverdue(deadline) {
+        if (!deadline) return false;
+        var today = new Date();
+        today.setHours(0, 0, 0, 0);
+        var dl = new Date(deadline + "T00:00:00");
+        return dl < today;
+    }
+
+    function isDueSoon(deadline) {
+        if (!deadline || isOverdue(deadline)) return false;
+        var today = new Date();
+        today.setHours(0, 0, 0, 0);
+        var dl = new Date(deadline + "T00:00:00");
+        var diff = (dl - today) / (1000 * 60 * 60 * 24);
+        return diff <= 1;
+    }
+
+    function formatDeadline(deadline) {
+        if (!deadline) return "";
+        var parts = deadline.split("-");
+        if (parts.length !== 3) return deadline;
+        return parts[2] + "." + parts[1] + "." + parts[0];
+    }
+
     // ===== Операции =====
     function addTask(text) {
         tasks.unshift({
@@ -820,7 +921,9 @@
             description: "",
             status: "todo",
             important: false,
-            deleted: false
+            deleted: false,
+            deadline: "",
+            tags: []
         });
         save();
         render();
@@ -1049,6 +1152,34 @@
             main.appendChild(desc);
         }
 
+        // Дедлайн
+        if (task.deadline) {
+            const dlSpan = document.createElement("span");
+            dlSpan.className = "card-deadline";
+            dlSpan.textContent = "\u2693 " + formatDeadline(task.deadline);
+            if (isOverdue(task.deadline)) {
+                dlSpan.classList.add("overdue");
+                dlSpan.title = "Просрочено";
+            } else if (isDueSoon(task.deadline)) {
+                dlSpan.classList.add("soon");
+                dlSpan.title = "Скоро дедлайн";
+            }
+            main.appendChild(dlSpan);
+        }
+
+        // Теги
+        if (task.tags && task.tags.length) {
+            const tagsDiv = document.createElement("div");
+            tagsDiv.className = "card-tags";
+            task.tags.forEach(function(tag, i) {
+                const span = document.createElement("span");
+                span.className = "tag tag-color-" + (i % 10);
+                span.textContent = tag;
+                tagsDiv.appendChild(span);
+            });
+            main.appendChild(tagsDiv);
+        }
+
         li.appendChild(main);
 
         const star = document.createElement("button");
@@ -1085,6 +1216,8 @@
         modalDesc.value = task.description;
         modalStatus.value = task.status;
         modalImportant.checked = task.important;
+        modalDeadline.value = task.deadline || "";
+        modalTags.value = task.tags ? task.tags.join(", ") : "";
 
         modalEl.hidden = false;
         modalText.focus();
@@ -1116,6 +1249,8 @@
         task.description = modalDesc.value.trim();
         task.status = modalStatus.value;
         task.important = modalImportant.checked;
+        task.deadline = modalDeadline.value;
+        task.tags = parseTags(modalTags.value);
 
         save();
         closeModal();
@@ -1139,12 +1274,25 @@
             }
         });
 
-        // Бросок в пустую область колонки — в конец списка.
+        // Бросок в колонку — в конец или перед ближайшей карточкой.
         col.addEventListener("drop", function (e) {
             e.preventDefault();
             const id = e.dataTransfer.getData("text/plain");
             clearDragState();
-            moveTask(id, status, null);
+
+            // Ищем ближайшую карточку под курсором для сортировки
+            const cards = Array.prototype.slice.call(col.querySelectorAll(".card"));
+            let beforeId = null;
+            for (let i = 0; i < cards.length; i++) {
+                const rect = cards[i].getBoundingClientRect();
+                const midY = rect.top + rect.height / 2;
+                if (e.clientY < midY) {
+                    beforeId = cards[i].dataset.id;
+                    break;
+                }
+            }
+
+            moveTask(id, status, beforeId);
         });
     });
 
