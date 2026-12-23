@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Список дел</title>
+<style>
+    :root {
+        --accent: #9bb5e6;
+        --accent-soft: rgba(155, 181, 230, 0.45);
+        --text: #3d3d3d;
+        --text-dim: #8a8a8a;
+        --panel: #ffffff;
+        --danger: #e88;
+        --todo: #7ba0d4;
+        --doing: #d4a853;
+        --done: #6db87a;
+        --bg: #f4f0ea;
+        --border: #ddd8d0;
+        --col-bg: #f9f6f2;
+        --card-bg: #ffffff;
+        --card-border: #e8e3db;
+        --card-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+
+    [hidden] { display: none !important; }
+
+
+    body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 48px 16px 64px;
+        background: var(--bg);
+        background-image:
+            radial-gradient(circle at 15% 20%, rgba(200, 180, 220, 0.18) 0%, transparent 50%),
+            radial-gradient(circle at 80% 15%, rgba(180, 210, 235, 0.22) 0%, transparent 48%),
+            radial-gradient(circle at 70% 80%, rgba(230, 200, 170, 0.20) 0%, transparent 50%),
+            radial-gradient(circle at 20% 75%, rgba(170, 210, 190, 0.16) 0%, transparent 45%);
+        color: var(--text);
+        font-family: "Segoe UI", Arial, sans-serif;
+    }
+
+    h1 {
+        margin: 0 0 24px;
+        font-size: 26px;
+        letter-spacing: 10px;
+        text-transform: uppercase;
+        color: #5a6a94;
+    }
+
+    .app {
+        width: 100%;
+        max-width: 980px;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        box-shadow: 0 4px 24px rgba(0, 0, 0, 0.07), 0 1px 4px rgba(0, 0, 0, 0.04);
+        padding: 20px;
+    }
+
+    /* ===== Форма добавления ===== */
+    .add {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 18px;
+    }
+
+    #new-task {
+        flex: 1;
+        min-width: 0;
+        padding: 11px 14px;
+        font-size: 15px;
+        color: var(--text);
+        background: #faf8f5;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        outline: none;
+    }
+
+    #new-task::placeholder { color: var(--text-dim); }
+
+    #new-task:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(155, 181, 230, 0.2);
+    }
+
+    button {
+        font: inherit;
+        color: #ffffff;
+        background: linear-gradient(180deg, #b0c4e8 0%, #9bb5e6 100%);
+        border: 1px solid #8fa5d4;
+        border-radius: 8px;
+        cursor: pointer;
+    }
+
+    button:hover {
+        background: linear-gradient(180deg, #c0d0f0 0%, #a8c0ee 100%);
+    }
+
+    button:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+    }
+
+    #add-btn {
+        padding: 0 18px;
+        font-size: 15px;
+        white-space: nowrap;
+    }
+
+    /* ===== Доска ===== */
+    .board {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+    }
+
+    .column {
+        display: flex;
+        flex-direction: column;
+        background: var(--col-bg);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 10px;
+        min-height: 300px;
+        transition: border-color .15s, box-shadow .15s;
+    }
+
+    .column.over {
+        border-color: var(--accent);
+        box-shadow: 0 0 12px rgba(155, 181, 230, 0.25);
+    }
+
+    .col-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 2px 4px 10px;
+        border-bottom: 1px solid var(--border);
+        margin-bottom: 10px;
+    }
+
+    .col-title {
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+    }
+
+    .column[data-status="todo"] .col-title { color: var(--todo); }
+    .column[data-status="doing"] .col-title { color: var(--doing); }
+    .column[data-status="done"] .col-title { color: var(--done); }
+
+    .col-count {
+        min-width: 22px;
+        padding: 2px 7px;
+        font-size: 12px;
+        text-align: center;
+        color: var(--text-dim);
+        background: #efebe5;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+    }
+
+    .col-list {
+        flex: 1;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        min-height: 140px;
+    }
+
+    .card {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        margin-bottom: 8px;
+        padding: 10px;
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+        border-radius: 8px;
+        cursor: grab;
+        transition: border-color .15s, box-shadow .15s, opacity .15s;
+    }
+
+    .card:active { cursor: grabbing; }
+    .card:hover { border-color: #c0c9d8; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08); }
+    .card.dragging { opacity: .4; }
+    .card.drop-target { border-color: var(--accent); box-shadow: 0 0 10px rgba(155, 181, 230, 0.3); }
+
+    /* Важная карточка — пастельный розовый фон и акцентная полоса слева */
+    .card.important {
+        background: #fdf3f2;
+        border-color: #f0cfc9;
+        border-left: 4px solid #e8a79c;
+        box-shadow: 0 1px 5px rgba(232, 167, 156, 0.25);
+    }
+
+    .card.important:hover {
+        border-color: #e8a79c;
+        box-shadow: 0 2px 9px rgba(232, 167, 156, 0.35);
+    }
+
+    /* ===== Дедлайн и теги ===== */
+    .card-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 8px;
+        margin-top: 5px;
+        align-items: center;
+    }
+
+    .card-deadline {
+        font-size: 11px;
+        color: var(--text-dim);
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+    }
+
+    .card-deadline.overdue {
+        color: #d45a5a;
+        font-weight: 600;
+    }
+
+    .card-deadline.soon {
+        color: #c49a3a;
+        font-weight: 600;
+    }
+
+    .card-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+    }
+
+    .tag {
+        display: inline-block;
+        padding: 1px 8px;
+        font-size: 11px;
+        line-height: 18px;
+        border-radius: 999px;
+        color: #fff;
+        font-weight: 500;
+        letter-spacing: .3px;
+        white-space: nowrap;
+    }
+
+    .tag-color-0  { background: #9bb5e6; }
+    .tag-color-1  { background: #7ba0d4; }
+    .tag-color-2  { background: #6db87a; }
+    .tag-color-3  { background: #d4a853; }
+    .tag-color-4  { background: #e88; }
+    .tag-color-5  { background: #b07a6e; }
+    .tag-color-6  { background: #8a8a8a; }
+    .tag-color-7  { background: #a8c0ee; }
+    .tag-color-8  { background: #c49a3a; }
+    .tag-color-9  { background: #7d9e6b; }
+
+    .star {
+        flex: none;
+        width: 24px;
+        height: 24px;
+        padding: 0;
+        font-size: 15px;
+        line-height: 1;
+        color: #cfc7bb;
+        background: transparent;
+        border-color: transparent;
+        border-radius: 50%;
+    }
+
+    .star:hover {
+        color: #e8b25c;
+        background: rgba(232, 178, 92, 0.12);
+        border-color: transparent;
+        box-shadow: none;
+    }
+
+    .card.important .star {
+        color: #e8a24c;
+    }
+
+
+    .card .text {
+        display: block;
+        font-size: 14px;
+        line-height: 1.4;
+        word-break: break-word;
+    }
+
+    .card-main {
+        flex: 1;
+        min-width: 0;
+        cursor: pointer;
+    }
+
+    .card .desc {
+        display: block;
+        margin-top: 3px;
+        font-size: 12px;
+        line-height: 1.35;
+        color: var(--text-dim);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .column[data-status="done"] .card .text {
+        color: var(--text-dim);
+        text-decoration: line-through;
+    }
+
+    .del {
+        flex: none;
+        width: 26px;
+        height: 26px;
+        padding: 0;
+        font-size: 15px;
+        line-height: 1;
+        color: var(--text-dim);
+        background: transparent;
+        border-color: transparent;
+        border-radius: 50%;
+    }
+
+    .del:hover {
+        color: var(--danger);
+        background: rgba(238, 136, 136, 0.1);
+        border-color: var(--danger);
+    }
+
+    .col-empty {
+        padding: 22px 8px;
+        text-align: center;
+        font-size: 13px;
+        color: var(--text-dim);
+        border: 1px dashed var(--border);
+        border-radius: 8px;
+        pointer-events: none;
+    }
+
+    /* ===== Модальное окно карточки ===== */
+    .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background: rgba(61, 61, 61, 0.35);
+        backdrop-filter: blur(2px);
+    }
+
+    .modal {
+        width: 100%;
+        max-width: 460px;
+        max-height: 90vh;
+        overflow-y: auto;
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
+        padding: 18px 20px 20px;
+    }
+
+    .modal-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 14px;
+    }
+
+    .modal-title {
+        margin: 0;
+        font-size: 17px;
+        letter-spacing: .5px;
+        color: #5a6a94;
+    }
+
+    .modal-close {
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        font-size: 15px;
+        line-height: 1;
+        color: var(--text-dim);
+        background: transparent;
+        border-color: transparent;
+        border-radius: 50%;
+        box-shadow: none;
+    }
+
+    .modal-close:hover {
+        color: var(--danger);
+        background: rgba(238, 136, 136, 0.1);
+        border-color: var(--danger);
+    }
+
+    .field {
+        margin-bottom: 12px;
+    }
+
+    .field label {
+        display: block;
+        margin-bottom: 5px;
+        font-size: 12px;
+        letter-spacing: .8px;
+        text-transform: uppercase;
+        color: var(--text-dim);
+    }
+
+    .field input[type="text"],
+    .field textarea,
+    .field select {
+        width: 100%;
+        padding: 9px 12px;
+        font: inherit;
+        font-size: 14px;
+        color: var(--text);
+        background: #faf8f5;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        outline: none;
+    }
+
+    .field textarea {
+        resize: vertical;
+        min-height: 84px;
+    }
+
+    .field input:focus,
+    .field textarea:focus,
+    .field select:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(155, 181, 230, 0.2);
+    }
+
+    .field-row {
+        display: flex;
+        gap: 12px;
+        align-items: flex-end;
+    }
+
+    .field-row .field {
+        flex: 1;
+        margin-bottom: 12px;
+    }
+
+    .check-row {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        margin-bottom: 12px;
+        font-size: 14px;
+        cursor: pointer;
+        user-select: none;
+    }
+
+    .check-row input {
+        width: 16px;
+        height: 16px;
+        accent-color: #e8a24c;
+        cursor: pointer;
+    }
+
+    .modal-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        margin-top: 6px;
+    }
+
+    .btn-ghost {
+        padding: 9px 16px;
+        font-size: 14px;
+        color: var(--text-dim);
+        background: transparent;
+        border-color: var(--border);
+        border-radius: 8px;
+        cursor: pointer;
+        box-shadow: none;
+    }
+
+    .btn-ghost:hover {
+        color: var(--text);
+        background: #faf8f5;
+        border-color: #c0c9d8;
+        box-shadow: none;
+    }
+
+    .btn-danger {
+        padding: 9px 16px;
+        font-size: 14px;
+        color: var(--danger);
+        background: transparent;
+        border-color: var(--danger);
+        border-radius: 8px;
+        cursor: pointer;
+        box-shadow: none;
+    }
+
+    .btn-danger:hover {
+        background: #fbeaea;
+        box-shadow: none;
+    }
+
+    /* ===== Корзина ===== */
+    .trash {
+        margin-top: 16px;
+        padding-top: 14px;
+        border-top: 1px solid var(--border);
+    }
+
+    #trash-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 14px;
+        font-size: 13px;
+        color: var(--text-dim);
+        background: transparent;
+        border-color: var(--border);
+    }
+
+    #trash-toggle:hover {
+        color: var(--text);
+        background: #faf8f5;
+        border-color: #c0c9d8;
+        box-shadow: none;
+    }
+
+    #trash-toggle[aria-expanded="true"] {
+        color: var(--text);
+        border-color: var(--accent);
+        background: #faf8f5;
+    }
+
+    .trash-count {
+        min-width: 20px;
+        padding: 1px 6px;
+        font-size: 12px;
+        text-align: center;
+        border-radius: 999px;
+        background: #efebe5;
+        border: 1px solid var(--border);
+    }
+
+    .trash-body {
+        margin-top: 10px;
+        padding: 10px;
+        background: #faf8f5;
+        border: 1px dashed var(--border);
+        border-radius: 10px;
+    }
+
+    .trash-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 8px;
+        font-size: 12px;
+        color: var(--text-dim);
+    }
+
+    .trash-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .trash-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 10px;
+        margin-bottom: 6px;
+        background: #ffffff;
+        border: 1px solid var(--card-border);
+        border-radius: 8px;
+    }
+
+    .trash-item:last-child { margin-bottom: 0; }
+
+    .trash-item .text {
+        flex: 1;
+        min-width: 0;
+        font-size: 14px;
+        line-height: 1.4;
+        word-break: break-word;
+        color: var(--text-dim);
+    }
+
+    .trash-item .text.important { color: #b07a6e; }
+
+    .restore,
+    .purge,
+    #empty-trash {
+        flex: none;
+        padding: 5px 12px;
+        font-size: 12px;
+        border-radius: 6px;
+        white-space: nowrap;
+    }
+
+    .restore {
+        color: #4e6b4e;
+        background: #eef6ee;
+        border-color: #cfe4cf;
+    }
+
+    .restore:hover {
+        background: #e2f0e2;
+        border-color: #a8cfae;
+        box-shadow: none;
+    }
+
+    .purge,
+    #empty-trash {
+        color: #a05a5a;
+        background: transparent;
+        border-color: #e8cccc;
+    }
+
+    .purge:hover,
+    #empty-trash:hover {
+        background: #fbeaea;
+        border-color: var(--danger);
+        box-shadow: none;
+    }
+
+    #empty-trash:disabled {
+        opacity: .4;
+        cursor: default;
+        color: var(--text-dim);
+        border-color: var(--border);
+    }
+
+    .trash-empty {
+        padding: 8px;
+        text-align: center;
+        font-size: 13px;
+        color: var(--text-dim);
+    }
+
+
+    /* ===== Подвал ===== */
+    .footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-top: 16px;
+        padding-top: 14px;
+        border-top: 1px solid var(--border);
+        font-size: 13px;
+        color: var(--text-dim);
+    }
+
+    #clear-done {
+        padding: 5px 12px;
+        font-size: 13px;
+        color: var(--text-dim);
+        background: transparent;
+        border-color: var(--border);
+    }
+
+    #clear-done:hover { color: var(--danger); border-color: var(--danger); }
+
+    #clear-done:disabled {
+        opacity: .4;
+        cursor: default;
+        color: var(--text-dim);
+        border-color: var(--border);
+    }
+
+    @media (max-width: 760px) {
+        .board { grid-template-columns: 1fr; }
+        .column { min-height: 160px; }
+    }
+</style>
+</head>
+<body>
+    <h1>Список дел</h1>
+
+    <main class="app">
+        <form class="add" id="add-form" autocomplete="off">
+            <input id="new-task" type="text" placeholder="Что нужно сделать?" maxlength="300" aria-label="Новая задача">
+            <button id="add-btn" type="submit">Добавить</button>
+        </form>
+
+        <div class="board" id="board">
+            <section class="column" data-status="todo" aria-label="Колонка: К выполнению">
+                <div class="col-head">
+                    <span class="col-title">К выполнению</span>
+                    <span class="col-count" data-count="todo">0</span>
+                </div>
+                <ul class="col-list" data-status="todo"></ul>
+            </section>
+            <section class="column" data-status="doing" aria-label="Колонка: В работе">
+                <div class="col-head">
+                    <span class="col-title">В работе</span>
+                    <span class="col-count" data-count="doing">0</span>
+                </div>
+                <ul class="col-list" data-status="doing"></ul>
+            </section>
+            <section class="column" data-status="done" aria-label="Колонка: Готово">
+                <div class="col-head">
+                    <span class="col-title">Готово</span>
+                    <span class="col-count" data-count="done">0</span>
+                </div>
+                <ul class="col-list" data-status="done"></ul>
+            </section>
+        </div>
+
+        <div class="trash">
+            <button id="trash-toggle" type="button" aria-expanded="false" aria-controls="trash-body">
+                <span>Корзина</span>
+                <span class="trash-count" id="trash-count">0</span>
+            </button>
+            <div class="trash-body" id="trash-body" hidden>
+                <div class="trash-top">
+                    <span>Удалённые карточки можно восстановить</span>
+                    <button id="empty-trash" type="button" disabled>Очистить корзину</button>
+                </div>
+                <ul class="trash-list" id="trash-list"></ul>
+                <div class="trash-empty" id="trash-empty">Корзина пуста</div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <span id="counter"></span>
+            <button id="clear-done" type="button" title="Перенести выполненные задачи в корзину">Очистить «Готово»</button>
+        </div>
+    </main>
+
+    <div class="modal-backdrop" id="modal" hidden>
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+            <div class="modal-head">
+                <h2 class="modal-title" id="modal-title">Карточка задачи</h2>
+                <button class="modal-close" id="modal-close" type="button" aria-label="Закрыть карточку">✕</button>
+            </div>
+
+            <form id="modal-form" autocomplete="off">
+                <div class="field">
+                    <label for="modal-text">Задача</label>
+                    <input id="modal-text" type="text" maxlength="300" aria-label="Текст задачи">
+                </div>
+
+                <div class="field">
+                    <label for="modal-desc">Описание</label>
+                    <textarea id="modal-desc" rows="4" maxlength="2000" placeholder="Подробности, заметки, ссылки" aria-label="Описание задачи"></textarea>
+                </div>
+
+                <div class="field-row">
+                    <div class="field">
+                        <label for="modal-status">Колонка</label>
+                        <select id="modal-status" aria-label="Колонка задачи">
+                            <option value="todo">К выполнению</option>
+                            <option value="doing">В работе</option>
+                            <option value="done">Готово</option>
+                        </select>
+                    </div>
+                    <label class="check-row" for="modal-important">
+                        <input type="checkbox" id="modal-important">
+                        <span>Важная</span>
+                    </label>
+                </div>
+
+                <div class="field-row">
+                    <div class="field">
+                        <label for="modal-deadline">Дедлайн</label>
+                        <input id="modal-deadline" type="date" aria-label="Дедлайн задачи">
+                    </div>
+                    <div class="field">
+                        <label for="modal-tags">Теги</label>
+                        <input id="modal-tags" type="text" placeholder="через запятую" aria-label="Теги задачи">
+                    </div>
+                </div>
+
+                <div class="modal-actions">
+                    <button class="btn-danger" id="modal-delete" type="button">В корзину</button>
+                    <button class="btn-ghost" id="modal-cancel" type="button">Отмена</button>
+                    <button id="modal-save" type="submit">Сохранить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+<script>
+(function () {
+    "use strict";
+
+    const STORAGE_KEY = "todo.tasks.v1";
+    const STATUSES = ["todo", "doing", "done"];
+    const EMPTY_HINT = "Перетащите карточку сюда";
+
+    const formEl = document.getElementById("add-form");
+    const inputEl = document.getElementById("new-task");
+    const counterEl = document.getElementById("counter");
+    const clearBtn = document.getElementById("clear-done");
+    const trashToggle = document.getElementById("trash-toggle");
+    const trashBody = document.getElementById("trash-body");
+    const trashList = document.getElementById("trash-list");
+    const trashCount = document.getElementById("trash-count");
+    const trashEmpty = document.getElementById("trash-empty");
+    const emptyTrashBtn = document.getElementById("empty-trash");
+    const modalEl = document.getElementById("modal");
+    const modalForm = document.getElementById("modal-form");
+    const modalText = document.getElementById("modal-text");
+    const modalDesc = document.getElementById("modal-desc");
+    const modalStatus = document.getElementById("modal-status");
+    const modalImportant = document.getElementById("modal-important");
+    const modalDeadline = document.getElementById("modal-deadline");
+    const modalTags = document.getElementById("modal-tags");
+    const modalCloseBtn = document.getElementById("modal-close");
+    const modalCancelBtn = document.getElementById("modal-cancel");
+    const modalDeleteBtn = document.getElementById("modal-delete");
+    const columnEls = Array.prototype.slice.call(document.querySelectorAll(".column"));
+
+    // Список и счётчик для каждого статуса.
+    const listEls = {};
+    const countEls = {};
+    columnEls.forEach(function (col) {
+        const status = col.dataset.status;
+        listEls[status] = col.querySelector(".col-list");
+        countEls[status] = col.querySelector(".col-count");
+    });
+
+    let tasks = load();
+    let modalId = null;       // id задачи, открытой в модальном окне
+    let lastFocused = null;   // элемент, на который вернуть фокус после закрытия
+
+    // ===== Хранилище =====
+    function load() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            const parsed = raw ? JSON.parse(raw) : [];
+            if (!Array.isArray(parsed)) return [];
+            // Пропускаем записи неправильной формы, чтобы испорченные данные не ломали приложение.
+            return parsed.filter(function (t) {
+                return t && typeof t.text === "string" && t.text.length;
+            }).map(function (t) {
+                // Старый формат хранил done: true/false — переносим его в статусы.
+                let status;
+                if (STATUSES.indexOf(t.status) !== -1) status = t.status;
+                else status = t.done ? "done" : "todo";
+                return {
+                    id: typeof t.id === "string" && t.id ? t.id : makeId(),
+                    text: t.text,
+                    description: typeof t.description === "string" ? t.description : "",
+                    status: status,
+                    important: !!t.important,
+                    deleted: !!t.deleted,
+                    deadline: typeof t.deadline === "string" && t.deadline ? t.deadline : "",
+                    tags: Array.isArray(t.tags) ? t.tags.filter(function(tg){ return typeof tg === "string" && tg; }) : []
+                };
+            });
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function save() {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+        } catch (e) {
+            /* localStorage недоступен (приватный режим) — работаем в памяти */
+        }
+    }
+
+    function makeId() {
+        return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    }
+
+    function parseTags(str) {
+        return str.split(",")
+            .map(function(s){ return s.trim(); })
+            .filter(function(s){ return s.length; });
+    }
+
+    function isOverdue(deadline) {
+        if (!deadline) return false;
+        var today = new Date();
+        today.setHours(0, 0, 0, 0);
+        var dl = new Date(deadline + "T00:00:00");
+        return dl < today;
+    }
+
+    function isDueSoon(deadline) {
+        if (!deadline || isOverdue(deadline)) return false;
+        var today = new Date();
+        today.setHours(0, 0, 0, 0);
+        var dl = new Date(deadline + "T00:00:00");
+        var diff = (dl - today) / (1000 * 60 * 60 * 24);
+        return diff <= 1;
+    }
+
+    function formatDeadline(deadline) {
+        if (!deadline) return "";
+        var parts = deadline.split("-");
+        if (parts.length !== 3) return deadline;
+        return parts[2] + "." + parts[1] + "." + parts[0];
+    }
+
+    // ===== Операции =====
+    function addTask(text) {
+        tasks.unshift({
+            id: makeId(),
+            text: text,
+            description: "",
+            status: "todo",
+            important: false,
+            deleted: false,
+            deadline: "",
+            tags: []
+        });
+        save();
+        render();
+    }
+
+    function toggleImportant(id) {
+        const task = find(id);
+        if (!task) return;
+        task.important = !task.important;
+        save();
+        render();
+    }
+
+    // Удаление — это перенос в корзину: задача скрыта с доски, но хранится в localStorage.
+    function removeTask(id) {
+        const task = find(id);
+        if (!task) return;
+        task.deleted = true;
+        save();
+        render();
+    }
+
+    function restoreTask(id) {
+        const task = find(id);
+        if (!task) return;
+        task.deleted = false;
+        save();
+        render();
+    }
+
+    // Полное удаление убирает запись из массива и из хранилища.
+    function deleteForever(id) {
+        tasks = tasks.filter(function (t) { return t.id !== id; });
+        save();
+        render();
+    }
+
+    function emptyTrash() {
+        tasks = tasks.filter(function (t) { return !t.deleted; });
+        save();
+        render();
+    }
+
+
+    // «Очистить Готово» тоже отправляет задачи в корзину — их можно вернуть.
+    function clearDone() {
+        tasks.forEach(function (t) {
+            if (t.status === "done") t.deleted = true;
+        });
+        save();
+        render();
+    }
+
+    function find(id) {
+        for (let i = 0; i < tasks.length; i++) {
+            if (tasks[i].id === id) return tasks[i];
+        }
+        return null;
+    }
+
+    // Живые задачи — те, что не в корзине.
+    function activeTasks() {
+        return tasks.filter(function (t) { return !t.deleted; });
+    }
+
+    function trashedTasks() {
+        return tasks.filter(function (t) { return t.deleted; });
+    }
+
+    // Перенос карточки: статус берётся из колонки, куда её бросили.
+    // beforeId — карточка, перед которой нужно вставить (null — в конец колонки).
+    function moveTask(id, status, beforeId) {
+        const task = find(id);
+        if (!task || id === beforeId) return;
+
+        task.status = status;
+        tasks.splice(tasks.indexOf(task), 1);
+
+        let insertAt = tasks.length;
+        if (beforeId) {
+            for (let i = 0; i < tasks.length; i++) {
+                if (tasks[i].id === beforeId) { insertAt = i; break; }
+            }
+        }
+        tasks.splice(insertAt, 0, task);
+
+        save();
+        render();
+    }
+
+    // ===== Отрисовка =====
+    function render() {
+        STATUSES.forEach(function (status) {
+            const list = listEls[status];
+            const items = tasks.filter(function (t) {
+                return !t.deleted && t.status === status;
+            });
+
+            list.textContent = "";
+            countEls[status].textContent = items.length;
+
+            if (!items.length) {
+                const hint = document.createElement("li");
+                hint.className = "col-empty";
+                hint.textContent = EMPTY_HINT;
+                list.appendChild(hint);
+                return;
+            }
+
+            const fragment = document.createDocumentFragment();
+            items.forEach(function (task) { fragment.appendChild(buildCard(task)); });
+            list.appendChild(fragment);
+        });
+
+        const live = activeTasks();
+        const doneCount = live.filter(function (t) { return t.status === "done"; }).length;
+        counterEl.textContent = live.length
+            ? "Всего задач: " + live.length + " · Готово: " + doneCount
+            : "Задач: 0";
+        clearBtn.disabled = doneCount === 0;
+
+        renderTrash();
+    }
+
+    function renderTrash() {
+        const trashed = trashedTasks();
+
+        trashCount.textContent = trashed.length;
+        emptyTrashBtn.disabled = trashed.length === 0;
+        trashEmpty.hidden = trashed.length !== 0;
+
+        trashList.textContent = "";
+        const fragment = document.createDocumentFragment();
+        trashed.forEach(function (task) { fragment.appendChild(buildTrashItem(task)); });
+        trashList.appendChild(fragment);
+    }
+
+    function buildTrashItem(task) {
+        const li = document.createElement("li");
+        li.className = "trash-item";
+        li.dataset.id = task.id;
+
+        const span = document.createElement("span");
+        span.className = "text" + (task.important ? " important" : "");
+        span.textContent = task.text;
+        if (task.important) span.title = "Важная задача";
+        li.appendChild(span);
+
+        const restore = document.createElement("button");
+        restore.type = "button";
+        restore.className = "restore";
+        restore.textContent = "Восстановить";
+        restore.title = "Вернуть карточку на доску";
+        restore.setAttribute("aria-label", "Восстановить задачу");
+        restore.addEventListener("click", function () { restoreTask(task.id); });
+        li.appendChild(restore);
+
+        const purge = document.createElement("button");
+        purge.type = "button";
+        purge.className = "purge";
+        purge.textContent = "Удалить";
+        purge.title = "Удалить окончательно";
+        purge.setAttribute("aria-label", "Удалить задачу окончательно");
+        purge.addEventListener("click", function () { deleteForever(task.id); });
+        li.appendChild(purge);
+
+        return li;
+    }
+
+    function clearDragState() {
+        columnEls.forEach(function (col) { col.classList.remove("over"); });
+        Array.prototype.forEach.call(document.querySelectorAll(".drop-target, .dragging"), function (el) {
+            el.classList.remove("drop-target");
+            el.classList.remove("dragging");
+        });
+    }
+
+    function buildCard(task) {
+        const li = document.createElement("li");
+        li.className = "card" + (task.important ? " important" : "");
+        li.dataset.id = task.id;
+        li.draggable = true;
+
+        li.addEventListener("dragstart", function (e) {
+            e.dataTransfer.setData("text/plain", task.id);
+            e.dataTransfer.effectAllowed = "move";
+            li.classList.add("dragging");
+        });
+        li.addEventListener("dragend", clearDragState);
+
+        // Бросок на карточку — вставить перед ней в её колонке.
+        li.addEventListener("dragover", function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            e.dataTransfer.dropEffect = "move";
+            li.classList.add("drop-target");
+        });
+        li.addEventListener("dragleave", function (e) {
+            if (!e.relatedTarget || !li.contains(e.relatedTarget)) {
+                li.classList.remove("drop-target");
+            }
+        });
+        li.addEventListener("drop", function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            const id = e.dataTransfer.getData("text/plain");
+            clearDragState();
+            moveTask(id, task.status, task.id);
+        });
+
+        // Клик по содержимому карточки открывает её в модальном окне.
+        const main = document.createElement("div");
+        main.className = "card-main";
+        main.title = "Открыть карточку";
+        main.addEventListener("click", function () { openModal(task.id); });
+
+        const span = document.createElement("span");
+        span.className = "text";
+        span.textContent = task.text; // textContent защищает от вставки разметки
+        main.appendChild(span);
+
+        if (task.description) {
+            const desc = document.createElement("span");
+            desc.className = "desc";
+            desc.textContent = task.description;
+            main.appendChild(desc);
+        }
+
+        // Дедлайн
+        if (task.deadline) {
+            const dlSpan = document.createElement("span");
+            dlSpan.className = "card-deadline";
+            dlSpan.textContent = "\u2693 " + formatDeadline(task.deadline);
+            if (isOverdue(task.deadline)) {
+                dlSpan.classList.add("overdue");
+                dlSpan.title = "Просрочено";
+            } else if (isDueSoon(task.deadline)) {
+                dlSpan.classList.add("soon");
+                dlSpan.title = "Скоро дедлайн";
+            }
+            main.appendChild(dlSpan);
+        }
+
+        // Теги
+        if (task.tags && task.tags.length) {
+            const tagsDiv = document.createElement("div");
+            tagsDiv.className = "card-tags";
+            task.tags.forEach(function(tag, i) {
+                const span = document.createElement("span");
+                span.className = "tag tag-color-" + (i % 10);
+                span.textContent = tag;
+                tagsDiv.appendChild(span);
+            });
+            main.appendChild(tagsDiv);
+        }
+
+        li.appendChild(main);
+
+        const star = document.createElement("button");
+        star.type = "button";
+        star.className = "star";
+        star.textContent = task.important ? "★" : "☆";
+        star.title = task.important ? "Снять важность" : "Отметить как важную";
+        star.setAttribute("aria-label", star.title);
+        star.setAttribute("aria-pressed", task.important ? "true" : "false");
+        star.addEventListener("click", function () { toggleImportant(task.id); });
+        li.insertBefore(star, li.firstChild);
+
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "del";
+        del.textContent = "✕";
+        del.title = "Удалить в корзину";
+        del.setAttribute("aria-label", "Удалить задачу в корзину");
+        del.addEventListener("click", function () { removeTask(task.id); });
+        li.appendChild(del);
+
+        return li;
+    }
+
+    // ===== Модальное окно карточки =====
+    function openModal(id) {
+        const task = find(id);
+        if (!task || task.deleted) return;
+
+        modalId = id;
+        lastFocused = document.activeElement;
+
+        modalText.value = task.text;
+        modalDesc.value = task.description;
+        modalStatus.value = task.status;
+        modalImportant.checked = task.important;
+        modalDeadline.value = task.deadline || "";
+        modalTags.value = task.tags ? task.tags.join(", ") : "";
+
+        modalEl.hidden = false;
+        modalText.focus();
+        modalText.setSelectionRange(modalText.value.length, modalText.value.length);
+    }
+
+    function closeModal() {
+        if (modalEl.hidden) return;
+        modalEl.hidden = true;
+        modalId = null;
+        if (lastFocused && lastFocused.focus) lastFocused.focus();
+        lastFocused = null;
+    }
+
+    function saveModal() {
+        const task = find(modalId);
+        if (!task) {
+            closeModal();
+            return;
+        }
+
+        const text = modalText.value.trim();
+        if (!text) {
+            modalText.focus();
+            return;
+        }
+
+        task.text = text;
+        task.description = modalDesc.value.trim();
+        task.status = modalStatus.value;
+        task.important = modalImportant.checked;
+        task.deadline = modalDeadline.value;
+        task.tags = parseTags(modalTags.value);
+
+        save();
+        closeModal();
+        render();
+    }
+
+    // ===== Перетаскивание в колонки =====
+    columnEls.forEach(function (col) {
+        const status = col.dataset.status;
+
+        col.addEventListener("dragover", function (e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = "move";
+            col.classList.add("over");
+        });
+
+        col.addEventListener("dragleave", function (e) {
+            // Снимаем подсветку, только когда курсор действительно покинул колонку.
+            if (!e.relatedTarget || !col.contains(e.relatedTarget)) {
+                col.classList.remove("over");
+            }
+        });
+
+        // Бросок в колонку — в конец или перед ближайшей карточкой.
+        col.addEventListener("drop", function (e) {
+            e.preventDefault();
+            const id = e.dataTransfer.getData("text/plain");
+            clearDragState();
+
+            // Ищем ближайшую карточку под курсором для сортировки
+            const cards = Array.prototype.slice.call(col.querySelectorAll(".card"));
+            let beforeId = null;
+            for (let i = 0; i < cards.length; i++) {
+                const rect = cards[i].getBoundingClientRect();
+                const midY = rect.top + rect.height / 2;
+                if (e.clientY < midY) {
+                    beforeId = cards[i].dataset.id;
+                    break;
+                }
+            }
+
+            moveTask(id, status, beforeId);
+        });
+    });
+
+    // ===== События =====
+    formEl.addEventListener("submit", function (e) {
+        e.preventDefault();
+        const text = inputEl.value.trim();
+        if (!text) {
+            inputEl.focus();
+            return;
+        }
+        addTask(text);
+        inputEl.value = "";
+        inputEl.focus();
+    });
+
+    clearBtn.addEventListener("click", clearDone);
+    emptyTrashBtn.addEventListener("click", emptyTrash);
+
+    // Панель корзины раскрывается и сворачивается по клику.
+    trashToggle.addEventListener("click", function () {
+        const willOpen = trashBody.hidden;
+        trashBody.hidden = !willOpen;
+        trashToggle.setAttribute("aria-expanded", willOpen ? "true" : "false");
+    });
+
+    // ===== События модального окна =====
+    modalForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        saveModal();
+    });
+
+    modalCloseBtn.addEventListener("click", closeModal);
+    modalCancelBtn.addEventListener("click", closeModal);
+
+    modalDeleteBtn.addEventListener("click", function () {
+        const id = modalId;
+        closeModal();
+        if (id) removeTask(id);
+    });
+
+    // Клик по подложке закрывает окно, клик внутри окна — нет.
+    modalEl.addEventListener("mousedown", function (e) {
+        if (e.target === modalEl) closeModal();
+    });
+
+    document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && !modalEl.hidden) closeModal();
+    });
+
+    render();
+})();
+</script>
+</body>
+</html>
