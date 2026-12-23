@@ -787,6 +787,19 @@
                     </div>
                 </div>
 
+                <div class="field-row">
+                    <div class="field">
+                        <label for="modal-tag-name">Добавить тег</label>
+                        <input id="modal-tag-name" type="text" placeholder="название тега" aria-label="Название нового тега">
+                    </div>
+                    <div class="field" style="flex:0 0 120px;">
+                        <label for="modal-tag-color">Цвет</label>
+                        <select id="modal-tag-color" aria-label="Цвет тега"></select>
+                    </div>
+                </div>
+
+                <div id="tag-list" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px;"></div>
+
                 <div class="modal-actions">
                     <button class="btn-danger" id="modal-delete" type="button">В корзину</button>
                     <button class="btn-ghost" id="modal-cancel" type="button">Отмена</button>
@@ -823,10 +836,21 @@
     const modalImportant = document.getElementById("modal-important");
     const modalDeadline = document.getElementById("modal-deadline");
     const modalTags = document.getElementById("modal-tags");
+    const modalTagName = document.getElementById("modal-tag-name");
+    const modalTagColor = document.getElementById("modal-tag-color");
+    const modalTagList = document.getElementById("tag-list");
     const modalCloseBtn = document.getElementById("modal-close");
     const modalCancelBtn = document.getElementById("modal-cancel");
     const modalDeleteBtn = document.getElementById("modal-delete");
     const columnEls = Array.prototype.slice.call(document.querySelectorAll(".column"));
+
+    // Заполняем палитру цветов
+    for (let i = 0; i < 10; i++) {
+        const opt = document.createElement("option");
+        opt.value = i;
+        opt.textContent = "Цв. " + (i + 1);
+        modalTagColor.appendChild(opt);
+    }
 
     // Список и счётчик для каждого статуса.
     const listEls = {};
@@ -863,7 +887,12 @@
                     important: !!t.important,
                     deleted: !!t.deleted,
                     deadline: typeof t.deadline === "string" && t.deadline ? t.deadline : "",
-                    tags: Array.isArray(t.tags) ? t.tags.filter(function(tg){ return typeof tg === "string" && tg; }) : []
+                    tags: (function() {
+                        if (!Array.isArray(t.tags)) return [];
+                        return t.tags
+                            .map(parseTagObject)
+                            .filter(Boolean);
+                    })()
                 };
             });
         } catch (e) {
@@ -886,7 +915,14 @@
     function parseTags(str) {
         return str.split(",")
             .map(function(s){ return s.trim(); })
-            .filter(function(s){ return s.length; });
+            .filter(function(s){ return s.length; })
+            .map(function(s){ return { text: s, color: 0 }; });
+    }
+
+    function parseTagObject(obj) {
+        return obj && typeof obj.text === "string" && obj.text
+            ? { text: obj.text, color: (typeof obj.color === "number" && obj.color >= 0 && obj.color < 10) ? obj.color : 0 }
+            : null;
     }
 
     function isOverdue(deadline) {
@@ -1171,10 +1207,10 @@
         if (task.tags && task.tags.length) {
             const tagsDiv = document.createElement("div");
             tagsDiv.className = "card-tags";
-            task.tags.forEach(function(tag, i) {
+            task.tags.forEach(function(tagObj) {
                 const span = document.createElement("span");
-                span.className = "tag tag-color-" + (i % 10);
-                span.textContent = tag;
+                span.className = "tag tag-color-" + tagObj.color;
+                span.textContent = tagObj.text;
                 tagsDiv.appendChild(span);
             });
             main.appendChild(tagsDiv);
@@ -1217,7 +1253,12 @@
         modalStatus.value = task.status;
         modalImportant.checked = task.important;
         modalDeadline.value = task.deadline || "";
-        modalTags.value = task.tags ? task.tags.join(", ") : "";
+        modalTags.value = task.tags ? task.tags.map(function(t){ return t.text; }).join(", ") : "";
+        modalTagName.value = "";
+        // Инициализируем список тегов из задачи
+        const initTags = task.tags ? task.tags.map(function(t){ return { text: t.text, color: t.color }; }) : [];
+        modalForm.dataset._tags = JSON.stringify(initTags);
+        renderTagList(initTags);
 
         modalEl.hidden = false;
         modalText.focus();
@@ -1250,7 +1291,9 @@
         task.status = modalStatus.value;
         task.important = modalImportant.checked;
         task.deadline = modalDeadline.value;
-        task.tags = parseTags(modalTags.value);
+        // Теги из списка
+        const tagListStr = modalForm.dataset._tags || "[]";
+        task.tags = JSON.parse(tagListStr);
 
         save();
         closeModal();
@@ -1308,6 +1351,55 @@
         inputEl.value = "";
         inputEl.focus();
     });
+
+    // ===== Управление тегами в модальном окне =====
+    function renderTagList(tags) {
+        modalTagList.textContent = "";
+        tags.forEach(function(tagObj, idx) {
+            const span = document.createElement("span");
+            span.className = "tag tag-color-" + tagObj.color;
+            span.style.cursor = "pointer";
+            span.style.position = "relative";
+            span.style.paddingRight = "18px";
+            span.textContent = tagObj.text;
+            span.title = "Нажмите, чтобы удалить тег";
+            span.addEventListener("click", function() {
+                // Убираем тег по индексу
+                const current = modalForm.dataset._tags || "[]";
+                let arr = JSON.parse(current);
+                arr.splice(idx, 1);
+                modalForm.dataset._tags = JSON.stringify(arr);
+                renderTagList(arr);
+            });
+            modalTagList.appendChild(span);
+        });
+    }
+
+    // Храним текущий список тегов в dataset формы
+    modalForm.dataset._tags = "[]";
+
+    modalTagName.addEventListener("keydown", function(e) {
+        if (e.key === "Enter") {
+            e.preventDefault();
+            addModalTag();
+        }
+    });
+
+    function addModalTag() {
+        const text = modalTagName.value.trim();
+        if (!text) {
+            modalTagName.focus();
+            return;
+        }
+        const color = parseInt(modalTagColor.value, 10);
+        const current = modalForm.dataset._tags || "[]";
+        let arr = JSON.parse(current);
+        arr.push({ text: text, color: color });
+        modalForm.dataset._tags = JSON.stringify(arr);
+        modalTagName.value = "";
+        renderTagList(arr);
+        modalTagName.focus();
+    }
 
     clearBtn.addEventListener("click", clearDone);
     emptyTrashBtn.addEventListener("click", emptyTrash);
