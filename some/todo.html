@@ -194,9 +194,9 @@
     .card.dragging { opacity: .4; }
     .card.drop-target { border-color: var(--accent); box-shadow: 0 0 10px rgba(155, 181, 230, 0.3); }
 
-    /* Важная карточка — пастельный розовый фон и акцентная полоса слева */
+    /* Важная карточка — акцентная полоса слева */
     .card.important {
-        background: #fdf3f2;
+        background: #ffffff;
         border-color: #f0cfc9;
         border-left: 4px solid #e8a79c;
         box-shadow: 0 1px 5px rgba(232, 167, 156, 0.25);
@@ -206,6 +206,18 @@
         border-color: #e8a79c;
         box-shadow: 0 2px 9px rgba(232, 167, 156, 0.35);
     }
+
+    /* Цвет фона карточки по выбранному цвету */
+    .card.tag-bg-1  { background: #dce8f8; border-color: #c0d4ee; }
+    .card.tag-bg-2  { background: #d2dff0; border-color: #b4c9e4; }
+    .card.tag-bg-3  { background: #d8f0da; border-color: #b2e0b6; }
+    .card.tag-bg-4  { background: #faf3d6; border-color: #e8dca0; }
+    .card.tag-bg-5  { background: #fce0e0; border-color: #eababa; }
+    .card.tag-bg-6  { background: #f0e4de; border-color: #dcc4b8; }
+    .card.tag-bg-7  { background: #e8e8e8; border-color: #ccc; }
+    .card.tag-bg-8  { background: #e0ecf8; border-color: #bcd4ee; }
+    .card.tag-bg-9  { background: #f8ecd2; border-color: #ecd8a4; }
+    .card.tag-bg-10 { background: #e4f0de; border-color: #c4e0b8; }
 
     /* ===== Дедлайн и теги ===== */
     .card-meta {
@@ -252,16 +264,16 @@
         white-space: nowrap;
     }
 
-    .tag-color-0  { background: #9bb5e6; }
-    .tag-color-1  { background: #7ba0d4; }
-    .tag-color-2  { background: #6db87a; }
-    .tag-color-3  { background: #d4a853; }
-    .tag-color-4  { background: #e88; }
-    .tag-color-5  { background: #b07a6e; }
-    .tag-color-6  { background: #8a8a8a; }
-    .tag-color-7  { background: #a8c0ee; }
-    .tag-color-8  { background: #c49a3a; }
-    .tag-color-9  { background: #7d9e6b; }
+    .tag-color-0  { background: #a8bce0; }
+    .tag-color-1  { background: #96a8d0; }
+    .tag-color-2  { background: #88c894; }
+    .tag-color-3  { background: #c8b868; }
+    .tag-color-4  { background: #d88888; }
+    .tag-color-5  { background: #c09888; }
+    .tag-color-6  { background: #a0a0a0; }
+    .tag-color-7  { background: #98c0e8; }
+    .tag-color-8  { background: #c8a850; }
+    .tag-color-9  { background: #98b888; }
 
     .star {
         flex: none;
@@ -293,6 +305,7 @@
         font-size: 14px;
         line-height: 1.4;
         word-break: break-word;
+        color: var(--text);
     }
 
     .card-main {
@@ -316,6 +329,12 @@
         color: var(--text-dim);
         text-decoration: line-through;
     }
+
+    /* Текст и звезда на карточках с серым фоном */
+    .card.tag-bg-7 .star { color: #555; }
+    .card.tag-bg-7 .card .text { color: #333; }
+    .card.tag-bg-7 .card .desc { color: #666; }
+    .card.tag-bg-7 .card-deadline { color: #555; }
 
     .del {
         flex: none;
@@ -419,6 +438,7 @@
     }
 
     .field input[type="text"],
+    .field input[type="date"],
     .field textarea,
     .field select {
         width: 100%;
@@ -430,6 +450,16 @@
         border: 1px solid var(--border);
         border-radius: 8px;
         outline: none;
+    }
+
+    .field input[type="date"]::-webkit-calendar-picker-indicator {
+        cursor: pointer;
+        opacity: 0.5;
+        padding: 2px;
+    }
+
+    .field input[type="date"]::-webkit-calendar-picker-indicator:hover {
+        opacity: 0.8;
     }
 
     .field textarea {
@@ -792,10 +822,11 @@
                         <label for="modal-tag-name">Добавить тег</label>
                         <input id="modal-tag-name" type="text" placeholder="название тега" aria-label="Название нового тега">
                     </div>
-                    <div class="field" style="flex:0 0 120px;">
-                        <label for="modal-tag-color">Цвет</label>
-                        <select id="modal-tag-color" aria-label="Цвет тега"></select>
-                    </div>
+                </div>
+
+                <div style="margin-bottom:12px;">
+                    <label style="display:block;margin-bottom:5px;font-size:12px;letter-spacing:.8px;text-transform:uppercase;color:var(--text-dim);">Цвет нового тега</label>
+                    <div id="tag-color-picker" style="display:flex;gap:4px;flex-wrap:wrap;"></div>
                 </div>
 
                 <div id="tag-list" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px;"></div>
@@ -837,33 +868,73 @@
     const modalDeadline = document.getElementById("modal-deadline");
     const modalTags = document.getElementById("modal-tags");
     const modalTagName = document.getElementById("modal-tag-name");
-    const modalTagColor = document.getElementById("modal-tag-color");
     const modalTagList = document.getElementById("tag-list");
+    const modalTagPicker = document.getElementById("tag-color-picker");
     const modalCloseBtn = document.getElementById("modal-close");
     const modalCancelBtn = document.getElementById("modal-cancel");
     const modalDeleteBtn = document.getElementById("modal-delete");
     const columnEls = Array.prototype.slice.call(document.querySelectorAll(".column"));
-
-    // Заполняем палитру цветов
-    for (let i = 0; i < 10; i++) {
-        const opt = document.createElement("option");
-        opt.value = i;
-        opt.textContent = "Цв. " + (i + 1);
-        modalTagColor.appendChild(opt);
-    }
-
-    // Список и счётчик для каждого статуса.
     const listEls = {};
     const countEls = {};
-    columnEls.forEach(function (col) {
+    document.querySelectorAll(".column").forEach(function(col) {
         const status = col.dataset.status;
         listEls[status] = col.querySelector(".col-list");
         countEls[status] = col.querySelector(".col-count");
     });
 
-    let tasks = load();
-    let modalId = null;       // id задачи, открытой в модальном окне
-    let lastFocused = null;   // элемент, на который вернуть фокус после закрытия
+    // Цвета тегов — пастельные
+    var TAG_COLORS = ["#c5d6f0","#b0c4e8","#a8d8b0","#f0e0a0","#f0b0b0","#d8b8a8","#c0c0c0","#b8d0f0","#e8d090","#b8d0a0"];
+    var TAG_NAMES = ["Голубой","Синий","Зелёный","Жёлтый","Розовый","Коралл","Серый","Небесный","Песочный","Мята"];
+    // Пикер цветов — выбранный индекс (0 = белый/без цвета)
+    var selectedTagColor = 0;
+
+    // Заполняем пикер цветов кнопками
+    // Кнопка "Без цвета" — белый кружок
+    var noneDot = document.createElement("span");
+    noneDot.style.cssText = "width:24px;height:24px;border-radius:50%;background:#ffffff;cursor:pointer;border:2px solid #ccc;transition:border-color .15s;box-shadow:0 0 0 1px #eee;";
+    noneDot.title = "Без цвета";
+    noneDot.addEventListener("click", function() {
+        selectedTagColor = 0;
+        updateColorPickerUI();
+    });
+    modalTagPicker.appendChild(noneDot);
+
+    for (var i = 0; i < 10; i++) {
+        (function(idx) {
+            var dot = document.createElement("span");
+            dot.style.cssText = "width:24px;height:24px;border-radius:50%;background:" + TAG_COLORS[idx] + ";cursor:pointer;border:2px solid transparent;transition:border-color .15s;";
+            dot.title = TAG_NAMES[idx];
+            dot.addEventListener("click", function() {
+                selectedTagColor = idx + 1;
+                modalTagName.value = TAG_NAMES[idx];
+                updateColorPickerUI();
+            });
+            modalTagPicker.appendChild(dot);
+        })(i);
+    }
+
+    function updateColorPickerUI() {
+        var dots = modalTagPicker.children;
+        for (var i = 0; i < dots.length; i++) {
+            if (i === selectedTagColor) {
+                dots[i].style.borderColor = "#3d3d3d";
+                dots[i].style.transform = "scale(1.2)";
+            } else if (i === 0) {
+                // Кнопка "Без цвета" — всегда видна
+                dots[i].style.borderColor = "#ccc";
+                dots[i].style.transform = "scale(1)";
+            } else {
+                dots[i].style.borderColor = "transparent";
+                dots[i].style.transform = "scale(1)";
+            }
+        }
+    }
+
+    // Инициализация пикера цветов при открытии модального окна
+    // (обёртка будет добавлена после определения openModal)
+
+    let modalId = null;
+    let lastFocused = null;
 
     // ===== Хранилище =====
     function load() {
@@ -871,11 +942,9 @@
             const raw = localStorage.getItem(STORAGE_KEY);
             const parsed = raw ? JSON.parse(raw) : [];
             if (!Array.isArray(parsed)) return [];
-            // Пропускаем записи неправильной формы, чтобы испорченные данные не ломали приложение.
             return parsed.filter(function (t) {
                 return t && typeof t.text === "string" && t.text.length;
             }).map(function (t) {
-                // Старый формат хранил done: true/false — переносим его в статусы.
                 let status;
                 if (STATUSES.indexOf(t.status) !== -1) status = t.status;
                 else status = t.done ? "done" : "todo";
@@ -892,13 +961,16 @@
                         return t.tags
                             .map(parseTagObject)
                             .filter(Boolean);
-                    })()
+                    })(),
+                    cardColor: (typeof t.cardColor === "number" && t.cardColor >= 0 && t.cardColor <= 10) ? t.cardColor : 0
                 };
             });
         } catch (e) {
             return [];
         }
     }
+
+    let tasks = load();
 
     function save() {
         try {
@@ -920,24 +992,36 @@
     }
 
     function parseTagObject(obj) {
-        return obj && typeof obj.text === "string" && obj.text
-            ? { text: obj.text, color: (typeof obj.color === "number" && obj.color >= 0 && obj.color < 10) ? obj.color : 0 }
-            : null;
+        var text, color;
+        if (typeof obj === "string" && obj) {
+            text = obj;
+            color = 0;
+        } else if (obj && typeof obj.text === "string" && obj.text) {
+            text = obj.text;
+            color = (typeof obj.color === "number" && obj.color >= 0 && obj.color < 10) ? obj.color : 0;
+        } else {
+            return null;
+        }
+        return { text: text, color: color };
     }
 
     function isOverdue(deadline) {
         if (!deadline) return false;
+        var parts = deadline.split("-");
+        if (parts.length !== 3) return false;
         var today = new Date();
         today.setHours(0, 0, 0, 0);
-        var dl = new Date(deadline + "T00:00:00");
+        var dl = new Date(+parts[0], +parts[1] - 1, +parts[2]);
         return dl < today;
     }
 
     function isDueSoon(deadline) {
         if (!deadline || isOverdue(deadline)) return false;
+        var parts = deadline.split("-");
+        if (parts.length !== 3) return false;
         var today = new Date();
         today.setHours(0, 0, 0, 0);
-        var dl = new Date(deadline + "T00:00:00");
+        var dl = new Date(+parts[0], +parts[1] - 1, +parts[2]);
         var diff = (dl - today) / (1000 * 60 * 60 * 24);
         return diff <= 1;
     }
@@ -959,7 +1043,8 @@
             important: false,
             deleted: false,
             deadline: "",
-            tags: []
+            tags: [],
+            cardColor: 0
         });
         save();
         render();
@@ -1209,11 +1294,20 @@
             tagsDiv.className = "card-tags";
             task.tags.forEach(function(tagObj) {
                 const span = document.createElement("span");
-                span.className = "tag tag-color-" + tagObj.color;
+                var c = (typeof tagObj.color === "number" && tagObj.color >= 0 && tagObj.color < 10) ? tagObj.color : 0;
+                span.className = "tag tag-color-" + c;
                 span.textContent = tagObj.text;
                 tagsDiv.appendChild(span);
             });
             main.appendChild(tagsDiv);
+        }
+
+        // Цвет фона карточки по выбранному цвету
+        var cardColor = (typeof task.cardColor === "number" && task.cardColor >= 1 && task.cardColor <= 10) ? task.cardColor : 0;
+        if (cardColor >= 1 && cardColor <= 10) {
+            li.className = "card tag-bg-" + cardColor + (task.important ? " important" : "");
+        } else {
+            li.className = "card" + (task.important ? " important" : "");
         }
 
         li.appendChild(main);
@@ -1255,9 +1349,13 @@
         modalDeadline.value = task.deadline || "";
         modalTags.value = task.tags ? task.tags.map(function(t){ return t.text; }).join(", ") : "";
         modalTagName.value = "";
-        // Инициализируем список тегов из задачи
-        const initTags = task.tags ? task.tags.map(function(t){ return { text: t.text, color: t.color }; }) : [];
+        // Инициализируем selectedTagColor из cardColor задачи
+        selectedTagColor = (typeof task.cardColor === "number" && task.cardColor >= 0 && task.cardColor <= 10) ? task.cardColor : 0;
+        updateColorPickerUI();
+        // Инициализируем список тегов из задачи и сохраняем оригинал
+        const initTags = task.tags ? task.tags.map(function(t){ return { text: t.text, color: (typeof t.color === "number" && t.color >= 0 && t.color < 10) ? t.color : 0 }; }) : [];
         modalForm.dataset._tags = JSON.stringify(initTags);
+        modalForm.dataset._originalTags = JSON.stringify(initTags);
         renderTagList(initTags);
 
         modalEl.hidden = false;
@@ -1272,6 +1370,13 @@
         if (lastFocused && lastFocused.focus) lastFocused.focus();
         lastFocused = null;
     }
+
+    // Обёртка openModal для инициализации пикера цветов
+    const origOpenModal = openModal;
+    openModal = function(id) {
+        origOpenModal(id);
+        updateColorPickerUI();
+    };
 
     function saveModal() {
         const task = find(modalId);
@@ -1291,9 +1396,19 @@
         task.status = modalStatus.value;
         task.important = modalImportant.checked;
         task.deadline = modalDeadline.value;
+        // Выбранный цвет карточки
+        task.cardColor = selectedTagColor;
         // Теги из списка
-        const tagListStr = modalForm.dataset._tags || "[]";
-        task.tags = JSON.parse(tagListStr);
+        var tagListStr = modalForm.dataset._tags;
+        if (tagListStr) {
+            try {
+                task.tags = JSON.parse(tagListStr);
+            } catch(e) {
+                task.tags = [];
+            }
+        } else {
+            task.tags = [];
+        }
 
         save();
         closeModal();
@@ -1356,27 +1471,53 @@
     function renderTagList(tags) {
         modalTagList.textContent = "";
         tags.forEach(function(tagObj, idx) {
-            const span = document.createElement("span");
+            var container = document.createElement("span");
+            container.style.cssText = "display:inline-flex;align-items:center;gap:2px;";
+
+            var span = document.createElement("span");
             span.className = "tag tag-color-" + tagObj.color;
             span.style.cursor = "pointer";
-            span.style.position = "relative";
-            span.style.paddingRight = "18px";
             span.textContent = tagObj.text;
-            span.title = "Нажмите, чтобы удалить тег";
+            span.title = "Клик — сменить цвет";
             span.addEventListener("click", function() {
-                // Убираем тег по индексу
-                const current = modalForm.dataset._tags || "[]";
-                let arr = JSON.parse(current);
+                // Клик — сменить цвет на следующий
+                var current = modalForm.dataset._tags || "[]";
+                var arr = JSON.parse(current);
+                arr[idx].color = (arr[idx].color + 1) % 10;
+                modalForm.dataset._tags = JSON.stringify(arr);
+                renderTagList(arr);
+            });
+            container.appendChild(span);
+
+            var x = document.createElement("span");
+            x.style.cssText = "cursor:pointer;font-size:12px;line-height:18px;color:rgba(255,255,255,.7);margin-left:2px;padding:0 2px;user-select:none;";
+            x.textContent = "×";
+            x.title = "Удалить тег";
+            x.addEventListener("click", function(e) {
+                e.stopPropagation();
+                var current = modalForm.dataset._tags || "[]";
+                var arr = JSON.parse(current);
                 arr.splice(idx, 1);
                 modalForm.dataset._tags = JSON.stringify(arr);
                 renderTagList(arr);
             });
-            modalTagList.appendChild(span);
+            container.appendChild(x);
+
+            modalTagList.appendChild(container);
         });
     }
 
     // Храним текущий список тегов в dataset формы
     modalForm.dataset._tags = "[]";
+    modalForm.dataset._originalTags = "[]";
+
+    // При закрытии модального окна сбрасываем выделенный цвет
+    const origCloseModal = closeModal;
+    closeModal = function() {
+        origCloseModal();
+        selectedTagColor = 0;
+        updateColorPickerUI();
+    };
 
     modalTagName.addEventListener("keydown", function(e) {
         if (e.key === "Enter") {
@@ -1386,15 +1527,14 @@
     });
 
     function addModalTag() {
-        const text = modalTagName.value.trim();
+        var text = modalTagName.value.trim();
         if (!text) {
             modalTagName.focus();
             return;
         }
-        const color = parseInt(modalTagColor.value, 10);
-        const current = modalForm.dataset._tags || "[]";
-        let arr = JSON.parse(current);
-        arr.push({ text: text, color: color });
+        var current = modalForm.dataset._tags || "[]";
+        var arr = JSON.parse(current);
+        arr.push({ text: text, color: selectedTagColor });
         modalForm.dataset._tags = JSON.stringify(arr);
         modalTagName.value = "";
         renderTagList(arr);
